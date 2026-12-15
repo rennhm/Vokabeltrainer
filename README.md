@@ -39,6 +39,10 @@ Einstellungen → „Texterkennung offline“ kann sie vorab geladen werden.
 - JSON-Importe werden strikt validiert (Typen, Längen, Anzahl, Steuerzeichen)
 - Keine externen Fonts/CDNs, keine Cookies, kein Tracking
 
+## Lizenz
+
+Keine Lizenz – alle Rechte vorbehalten. Die Dateien in `ocr/` stehen unter Apache-2.0 (siehe `ocr/README.md`).
+
 ## Versionen
 
 | Version | Datum | Änderungen |

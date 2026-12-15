@@ -148,9 +148,8 @@ const VERSION = '1.0.0';
 const STORE_KEY = 'voc-data-v1';
 // Offenlegung § 25 MedienG – vor Veröffentlichung ausfüllen:
 const IMPRINT = {
-  name: '[PLATZHALTER: Vor- und Nachname]',
-  ort: '[PLATZHALTER: Wohnort]',
-  kontakt: '[PLATZHALTER: Kontakt, z. B. E-Mail]'
+  name: 'Martin Rennhofer',
+  ort: 'Prinzersdorf, Österreich'
 };
 const NEWS = [
   { v: '1.0.0', items: [
@@ -1283,7 +1282,6 @@ Views.info = () => {
   node.append(h('div', { class: 'card center' }, h('div', { style: 'font-size:2.4rem' }, '📚'), h('b', {}, 'Vokabeltrainer'), h('p', { class: 'mu small' }, `Version ${VERSION}`)));
   node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Offenlegung gemäß § 25 Mediengesetz'),
     h('p', {}, 'Medieninhaber: ', ph(IMPRINT.name), ', ', ph(IMPRINT.ort)),
-    h('p', {}, 'Kontakt: ', ph(IMPRINT.kontakt)),
     h('p', {}, 'Grundlegende Richtung: Private, nicht-kommerzielle Lern-App zum Üben von Vokabeln für Kinder und Jugendliche.')));
   node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Datenschutz'),
     h('p', {}, 'Alle Eingaben (Profile, Wörter, Fortschritt) werden nur lokal auf diesem Gerät im Browser-Speicher abgelegt. Es gibt kein Benutzerkonto, keinen Server, keine Cookies, keine Werbung und kein Tracking.'),
