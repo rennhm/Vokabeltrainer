@@ -927,14 +927,14 @@ Views.unitEdit = (params) => {
   if (u && !params.fromScan) nameWrap.hidden = false;
   else nameWrap.hidden = params.target !== 'new';
   node.append(nameWrap);
-  if (params.fromScan) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen und korrigieren: Die Texterkennung macht Fehler. Gelbe Zeilen sind unvollständig.'));
+  if (params.fromScan) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen und korrigieren: Die Texterkennung macht Fehler. Gelbe Zeilen sind unvollständig, rot unterstrichene Wörter sind evtl. falsch geschrieben (Rechtschreibprüfung des Geräts).'));
   // Zeilen
   const list = h('div');
   const mkRow = (r) => {
     const row = h('div', { class: 'ed-row' + ((r.a || r.b) && !(r.a && r.b) ? ' warn' : '') });
     const upd = () => row.classList.toggle('warn', !!((r.a.trim() || r.b.trim()) && !(r.a.trim() && r.b.trim())));
-    const ia = h('input', { type: 'text', value: r.a, maxlength: LIMITS.word, 'aria-label': LANGS[langA].name, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: (e) => { r.a = e.target.value; upd(); } });
-    const ib = h('input', { type: 'text', value: r.b, maxlength: LIMITS.word, 'aria-label': LANGS[langB].name, autocomplete: 'off', spellcheck: 'false', oninput: (e) => { r.b = e.target.value; upd(); } });
+    const ia = h('input', { type: 'text', value: r.a, maxlength: LIMITS.word, 'aria-label': LANGS[langA].name, lang: langA, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'true', oninput: (e) => { r.a = e.target.value; upd(); } });
+    const ib = h('input', { type: 'text', value: r.b, maxlength: LIMITS.word, 'aria-label': LANGS[langB].name, lang: langB, autocomplete: 'off', spellcheck: 'true', oninput: (e) => { r.b = e.target.value; upd(); } });
     ib.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nr = { a: '', b: '' }; rows.splice(rows.indexOf(r) + 1, 0, nr); const el = mkRow(nr); row.after(el); el.querySelector('input').focus(); } });
     ia.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ib.focus(); } });
     row.append(ia, ib, h('button', { class: 'x', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { rows.splice(rows.indexOf(r), 1); row.remove(); } }, '✕'));
