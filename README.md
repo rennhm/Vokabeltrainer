@@ -8,7 +8,9 @@ ohne Anmeldung, ohne Server, ohne Tracking – alle Daten bleiben am Gerät.
 ## Funktionen
 
 - Profile für mehrere Kinder (nur Vor- oder Spitzname, keine PIN), je Profil eigene Einheiten
-- Übungseinheiten anlegen, bearbeiten, zusammenführen, als Datei teilen/importieren
+- Übungseinheiten anlegen, bearbeiten, zusammenführen
+- Teilen per WhatsApp & Co.: Nachricht mit Wortliste + Import-Link (Daten im Link-Fragment `#u=…`, deflate + base64url, kein Server), als Datei oder nur Fehlerwörter
+- Importieren: Link antippen, Nachricht einfügen, Datei öffnen oder „Teilen an“ → Vokabeltrainer (installierte App, Web Share Target)
 - Vokabeln abfotografieren: Texterkennung (Tesseract.js) läuft lokal im Browser, mit Korrekturvorschau
 - Modi: Lernen (Karteikarten), Schreiben, Multiple Choice, Test mit Sternen
 - Richtung DE→EN, EN→DE oder gemischt
@@ -47,6 +49,7 @@ Keine Lizenz – alle Rechte vorbehalten. Die Dateien in `ocr/` stehen unter Apa
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.1.0 | 2026-12-15 | Teilen/Import per WhatsApp (Nachricht + Link, Datei, nur Fehlerwörter), Import-Vorschau, Share Target, Rechtschreibprüfung im Editor |
 | 1.0.0 | 2026-12-15 | Erste Version: Profile, Einheiten, Scannen (OCR lokal), vier Übungsmodi, Fehler-zuerst-Prinzip, Teilen, Datensicherung |
 
 Bei jeder neuen Version: `VERSION` + `NEWS` in `index.html`, `CACHE` in `sw.js` und diese Tabelle aktualisieren.

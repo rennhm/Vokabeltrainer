@@ -72,7 +72,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--tq)}
 .modes .btn .ic{font-size:1.9rem}
 .wl{width:100%;border-collapse:collapse;font-size:1rem;table-layout:fixed}
 .wl td{padding:8px 6px;border-bottom:1px solid #e3eeee;vertical-align:top;word-break:break-word}
-.wl td.st,.wl thead td:first-child{width:24px}
+.wl td.st,.wl thead td.st{width:24px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#c8d6d6;margin-top:6px}
 .dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.mid{background:var(--or)}
 .legend{font-size:.85rem;color:var(--mu);display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
@@ -144,7 +144,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
    Sicherheit: Nutzerdaten werden ausschließlich über textContent / DOM-APIs
    ausgegeben (kein innerHTML, kein eval). Importe werden strikt validiert.
    ===================================================================== */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const STORE_KEY = 'voc-data-v1';
 // Offenlegung § 25 MedienG – vor Veröffentlichung ausfüllen:
 const IMPRINT = {
@@ -152,6 +152,14 @@ const IMPRINT = {
   ort: 'Prinzersdorf, Österreich'
 };
 const NEWS = [
+  { v: '1.1.0', items: [
+    'Einheiten per WhatsApp teilen: als Nachricht mit Wortliste und Import-Link',
+    'Antippen des Links öffnet die App und zeigt eine Vorschau zum Importieren',
+    'Nur die Fehlerwörter teilen – praktisch zum gemeinsamen Üben',
+    'Neu: „Vokabeln importieren“ – Link, kopierte Nachricht oder Datei',
+    'Installierte App erscheint unter „Teilen an“ (z. B. aus WhatsApp)',
+    'Rechtschreibprüfung beim Eintippen der Wörter'
+  ]},
   { v: '1.0.0', items: [
     'Erste Version: Profile, Übungseinheiten, Lernen, Schreiben, Multiple Choice und Test',
     'Vokabeln abfotografieren mit Texterkennung direkt am Gerät',
@@ -514,7 +522,7 @@ function render() {
   if (TTS.supported) try { speechSynthesis.cancel(); } catch (e) {}
   const top = nav.stack[nav.stack.length - 1];
   let view = top.view;
-  if (!profile() && !['profiles', 'profileEdit', 'info', 'guide'].includes(view)) { view = 'profiles'; top.view = 'profiles'; }
+  if (!profile() && !['profiles', 'profileEdit', 'info', 'guide', 'importPreview', 'importer'].includes(view)) { view = 'profiles'; top.view = 'profiles'; }
   const V = Views[view] || Views.dash;
   const res = V(top.params || {});
   const hdr = $('#hdr');
@@ -825,7 +833,7 @@ Views.dash = () => {
         h('div', { class: 'bar' }, h('i', { style: `width:${pr}%` }))),
       starsEl(u.best)));
   }
-  node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:12px', onclick: importUnit }, '📥 Einheit aus Datei importieren'));
+  node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:12px', onclick: () => go('importer') }, '📥 Vokabeln importieren'));
   node.append(h('div', { class: 'foot' },
     h('button', { class: 'btn', type: 'button', onclick: () => go('settings') }, h('span', {}, '⚙️'), 'Einstellungen'),
     h('button', { class: 'btn', type: 'button', onclick: () => go('guide') }, h('span', {}, '📖'), 'Anleitung'),
@@ -835,24 +843,235 @@ Views.dash = () => {
   return { title: 'Vokabeltrainer', node, headerRight: chip };
 };
 
-async function importUnit() {
-  const file = await pickFile('.json,application/json');
+/* ---------------- Teilen & Import (WhatsApp, Link, Text, Datei) ---------------- */
+const APP_URL = 'https://rennhm.github.io/Vokabeltrainer/';
+const LINK_MAX = 6000;           // längere Links werden weggelassen (Text bleibt importierbar)
+const UNPACK_MAX = 512 * 1024;   // Schutz gegen übergroße/entpackte Daten
+function shareBase() {
+  return (/github\.io$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? location.origin + location.pathname : APP_URL;
+}
+function b64urlEncode(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new Error('Link ist beschädigt');
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const bin = atob(str); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function streamBytes(stream, max) {
+  const r = stream.getReader(); const chunks = []; let n = 0;
+  for (;;) {
+    const { done, value } = await r.read();
+    if (done) break;
+    n += value.length;
+    if (n > max) { try { r.cancel(); } catch (e) {} throw new Error('Daten sind zu groß'); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(n); let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+async function packWords(name, langA, langB, words) {
+  const raw = new TextEncoder().encode(JSON.stringify({ n: name, la: langA, lb: langB, w: words.map(w => [w.a, w.b]) }));
+  if (typeof CompressionStream === 'function') {
+    try { return 'z' + b64urlEncode(await streamBytes(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw')), 1e7)); } catch (e) { /* Fallback unten */ }
+  }
+  return 'j' + b64urlEncode(raw);
+}
+async function unpackWords(code) {
+  if (typeof code !== 'string' || code.length < 2 || code.length > 400000) throw new Error('Link ist beschädigt');
+  let bytes = b64urlDecode(code.slice(1));
+  if (code[0] === 'z') {
+    if (typeof DecompressionStream !== 'function') throw new Error('Dieser Browser kann den Link nicht öffnen – bitte als Datei teilen');
+    try { bytes = await streamBytes(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')), UNPACK_MAX); }
+    catch (e) { throw new Error(/zu groß/.test(e.message) ? e.message : 'Link ist beschädigt oder unvollständig'); }
+  } else if (code[0] !== 'j') throw new Error('Unbekanntes Link-Format');
+  if (bytes.length > UNPACK_MAX) throw new Error('Daten sind zu groß');
+  let o;
+  try { o = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('Link ist beschädigt'); }
+  if (!o || typeof o !== 'object' || !Array.isArray(o.w)) throw new Error('Link enthält keine Vokabeln');
+  return { name: o.n, langA: o.la, langB: o.lb, words: o.w.slice(0, LIMITS.words).map(p => Array.isArray(p) ? { a: p[0], b: p[1] } : null) };
+}
+function freshUnit(raw, fallbackName) {
+  const u = cleanUnit({ name: cleanStr(raw && raw.name, LIMITS.name) || fallbackName || 'Geteilte Vokabeln', langA: raw && raw.langA, langB: raw && raw.langB, words: (raw && raw.words) || [] });
+  if (!u || !u.words.length) return null;
+  u.id = uid(); u.created = Date.now(); u.best = 0;
+  for (const w of u.words) { w.id = uid(); w.right = w.wrong = w.streak = w.seen = 0; }
+  return u;
+}
+async function shareText(text) {
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('📋 Kopiert – jetzt in WhatsApp einfügen'); }
+  catch (e) { toast('⚠️ Teilen ist hier nicht möglich'); }
+}
+// Eingehender Text (eingefügt oder über „Teilen an“ der installierten App)
+async function handleIncoming(text, replace) {
+  text = String(text || '').slice(0, 450000);
+  const nav2 = replace ? replaceView : go;
+  const m = text.match(/#u=([A-Za-z0-9_-]+)/);
+  if (m) {
+    try {
+      const u = freshUnit(await unpackWords(m[1]));
+      if (!u) throw new Error('Link enthält keine Vokabeln');
+      nav2('importPreview', { unit: u });
+    } catch (e) { toast('⚠️ ' + e.message); }
+    return;
+  }
+  let name = '';
+  const lines = [];
+  for (const l of text.split(/\r?\n/)) {
+    const t = l.trim();
+    if (!t) continue;
+    if (/^📚/.test(t)) { if (!name) name = cleanStr(t.replace(/^📚\s*/, '').replace(/\s*\(\d+\s+W[öo]rter?\)\s*$/, ''), LIMITS.name); continue; }
+    if (/https?:\/\/|^zum importieren/i.test(t)) continue;
+    lines.push(t);
+  }
+  const rows = pairsFromText(lines.join('\n')).slice(0, LIMITS.words);
+  if (!rows.length) { toast('Keine Vokabeln im Text gefunden.'); return; }
+  if (!profile()) { const u = freshUnit({ name, words: rows }); if (u) nav2('importPreview', { unit: u }); else toast('Keine vollständigen Wortpaare gefunden.'); return; }
+  nav2('unitEdit', { rows, fromScan: true, fromText: true, target: 'new', name });
+}
+async function importFile() {
+  const file = await pickFile('.json,application/json,text/plain');
   if (!file) return;
   try {
+    if (/\.txt$/i.test(file.name) || file.type === 'text/plain') {
+      if (file.size > LIMITS.file) throw new Error('Datei ist zu groß');
+      return handleIncoming(await file.text(), true);
+    }
     const obj = await readJsonFile(file);
-    if (obj && obj.app === 'vokabeltrainer' && obj.type === 'backup') { toast('Das ist eine Datensicherung – bitte unter Info → Datensicherung einspielen.'); return; }
-    if (!obj || obj.app !== 'vokabeltrainer' || obj.type !== 'unit') throw new Error('Keine Vokabeltrainer-Einheit');
-    const u = cleanUnit({ ...obj.unit, id: undefined, best: 0 });
-    if (!u || !u.words.length) throw new Error('Einheit ist leer oder ungültig');
-    for (const w of u.words) { w.id = uid(); w.right = w.wrong = w.streak = w.seen = 0; }
-    u.id = uid(); u.created = Date.now();
-    const p = profile();
-    if (p.units.length >= LIMITS.units) throw new Error('Zu viele Einheiten');
-    p.units.push(u); save();
-    toast(`„${u.name}“ importiert (${plural(u.words.length, 'Wort', 'Wörter')})`);
-    go('unit', { id: u.id });
+    if (obj && obj.app === 'vokabeltrainer' && obj.type === 'backup') throw new Error('Das ist eine Datensicherung – bitte unter Info → Datensicherung einspielen.');
+    if (!obj || obj.app !== 'vokabeltrainer' || obj.type !== 'unit' || !obj.unit) throw new Error('Keine Vokabeltrainer-Einheit');
+    const u = freshUnit(obj.unit);
+    if (!u) throw new Error('Einheit ist leer oder ungültig');
+    replaceView('importPreview', { unit: u });
   } catch (e) { toast('⚠️ ' + e.message); }
 }
+
+Views.importer = () => {
+  const ta = h('textarea', { id: 'imptext', spellcheck: 'false', placeholder: 'Nachricht aus WhatsApp hier einfügen …' });
+  const node = h('div', {},
+    h('p', {}, 'Vokabeln, die dir jemand geschickt hat, kommen so in die App:'),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🔗 Link aus WhatsApp'),
+      h('p', { class: 'small' }, 'Am einfachsten: In WhatsApp direkt auf den Link in der Nachricht tippen. Oder die ganze Nachricht kopieren und hier einfügen.'),
+      ta,
+      h('div', { class: 'grid2', style: 'margin-top:8px' },
+        h('button', { class: 'btn', type: 'button', onclick: async () => {
+          try { ta.value = (await navigator.clipboard.readText()).slice(0, 450000); if (!ta.value) toast('Zwischenablage ist leer.'); }
+          catch (e) { toast('Bitte lange ins Feld tippen und „Einfügen“ wählen.'); ta.focus(); }
+        } }, '📋 Einfügen'),
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { if (ta.value.trim()) handleIncoming(ta.value, true); else ta.focus(); } }, 'Weiter ➜'))),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '📄 Datei'),
+      h('p', { class: 'small' }, 'Eine geteilte Vokabel-Datei (.json) aus WhatsApp, Downloads oder Mail öffnen.'),
+      h('button', { class: 'btn wide', type: 'button', onclick: importFile }, '📄 Datei wählen')));
+  return { title: 'Importieren', node };
+};
+
+Views.importPreview = (params) => {
+  const u = params.unit;
+  if (!u) return { title: 'Importieren', node: h('p', {}, 'Nichts zu importieren.') };
+  if (params.pid === undefined) params.pid = data.active || 'new';
+  const node = h('div');
+  const nameInp = h('input', { type: 'text', id: 'impname', value: u.name, maxlength: LIMITS.name, autocomplete: 'off', oninput: (e) => { u.name = e.target.value; upd(); } });
+  node.append(h('div', { class: 'card center' }, h('div', { style: 'font-size:2.4rem' }, '📬'),
+    h('b', {}, plural(u.words.length, 'Wort', 'Wörter')), h('p', { class: 'mu small' }, 'Bitte kurz prüfen, ob die Vokabeln stimmen.')));
+  node.append(h('label', { class: 'fld', for: 'impname' }, 'Name der Einheit'), nameInp);
+  // Für wen?
+  const newName = h('input', { type: 'text', id: 'impprof', maxlength: LIMITS.pname, autocomplete: 'off', placeholder: 'Vorname oder Spitzname' });
+  const newWrap = h('div', { hidden: params.pid !== 'new' }, h('label', { class: 'fld', for: 'impprof' }, 'Neues Profil'), newName);
+  const mergeWrap = h('label', { class: 'row', style: 'margin:10px 0;min-height:44px' });
+  const mergeChk = h('input', { type: 'checkbox', style: 'width:24px;height:24px', onchange: (e) => { params.merge = e.target.checked; } });
+  const upd = () => {
+    const p = data.profiles.find(x => x.id === params.pid);
+    const same = p && p.units.find(x => fold(x.name, false) === fold(cleanStr(u.name, LIMITS.name), false));
+    mergeWrap.replaceChildren();
+    if (same) { mergeChk.checked = params.merge !== false; params.merge = mergeChk.checked; mergeWrap.append(mergeChk, `Zur vorhandenen Einheit „${same.name}“ hinzufügen`); }
+    else params.merge = false;
+    params.same = same || null;
+  };
+  if (data.profiles.length) {
+    node.append(h('label', { class: 'fld' }, 'Für wen?'),
+      seg([...data.profiles.map(p => [p.id, `${p.avatar} ${p.name}`]), ...(data.profiles.length < LIMITS.profiles ? [['new', '➕ Neu']] : [])], params.pid,
+        (v) => { params.pid = v; newWrap.hidden = v !== 'new'; upd(); }, 'Profil'));
+  }
+  node.append(newWrap, mergeWrap);
+  upd();
+  const tb = h('tbody');
+  for (const w of u.words.slice(0, 300)) tb.append(h('tr', {}, h('td', {}, w.a), h('td', {}, w.b)));
+  node.append(h('div', { class: 'card', style: 'padding:6px 10px' }, h('table', { class: 'wl' },
+    h('thead', {}, h('tr', {}, h('td', { class: 'mu small' }, LANGS[u.langA].name), h('td', { class: 'mu small' }, LANGS[u.langB].name))), tb),
+    u.words.length > 300 ? h('p', { class: 'mu small' }, `… und ${u.words.length - 300} weitere`) : null));
+  const doImport = () => {
+    const name = cleanStr(u.name, LIMITS.name);
+    if (!name) { toast('Bitte einen Namen eingeben.'); nameInp.focus(); return; }
+    let p = data.profiles.find(x => x.id === params.pid);
+    if (!p) {
+      const pn = cleanStr(newName.value, LIMITS.pname);
+      if (!pn) { toast('Bitte einen Namen für das Profil eingeben.'); newName.focus(); return; }
+      if (data.profiles.length >= LIMITS.profiles) { toast('Zu viele Profile.'); return; }
+      p = { id: uid(), name: pn, avatar: rnd(AVATARS), settings: cleanSettings({}), units: [] };
+      data.profiles.push(p);
+    }
+    data.active = p.id;
+    let target;
+    if (params.merge && params.same && p.units.includes(params.same)) {
+      target = params.same;
+      const have = new Set(target.words.map(w => fold(w.a, false) + '|' + fold(w.b, false)));
+      let n = 0;
+      for (const w of u.words) { const k = fold(w.a, false) + '|' + fold(w.b, false); if (have.has(k) || target.words.length >= LIMITS.words) continue; have.add(k); n++; target.words.push(w); }
+      toast(`${plural(n, 'Wort', 'Wörter')} hinzugefügt`);
+    } else {
+      if (p.units.length >= LIMITS.units) { toast('Zu viele Einheiten.'); return; }
+      u.name = name; target = u; p.units.push(u);
+      toast(`„${u.name}“ importiert ✓`);
+    }
+    params.unit = null;
+    save(true);
+    nav.stack = [{ view: 'dash', params: {} }, { view: 'unit', params: { id: target.id } }];
+    if (nav.hist) { try { history.replaceState({ voc: 1, d: 1 }, ''); } catch (e) {} }
+    render();
+  };
+  node.append(h('div', { class: 'sticky-bot' }, h('div', {}, h('button', { class: 'btn big primary', type: 'button', onclick: doImport }, '📥 Importieren'))));
+  return { title: 'Vokabeln importieren', node };
+};
+
+Views.share = ({ id }) => {
+  const u = getUnit(id);
+  if (!u) return { title: 'Teilen', node: h('p', {}, 'Einheit nicht gefunden.') };
+  const wrong = u.words.filter(problem);
+  let which = 'all';
+  const words = () => which === 'wrong' ? wrong : u.words;
+  const sname = () => which === 'wrong' ? `${u.name} – Fehlerwörter` : u.name;
+  const buildText = async () => {
+    const ws = words();
+    const lines = [`📚 ${sname()} (${plural(ws.length, 'Wort', 'Wörter')})`, '', ...ws.map(w => `${w.a} – ${w.b}`)];
+    const link = shareBase() + '#u=' + await packWords(sname(), u.langA, u.langB, ws);
+    if (link.length <= LINK_MAX) lines.push('', 'Zum Importieren in den Vokabeltrainer antippen:', link);
+    return lines.join('\n');
+  };
+  const node = h('div');
+  node.append(h('p', {}, 'Schick die Vokabeln z. B. per WhatsApp. Wer den Vokabeltrainer hat, tippt einfach auf den Link in der Nachricht.'));
+  if (wrong.length) node.append(h('label', { class: 'fld' }, 'Was teilen?'),
+    seg([['all', `Alle Wörter (${u.words.length})`], ['wrong', `Nur Fehlerwörter (${wrong.length})`]], which, v => { which = v; }, 'Auswahl'));
+  node.append(h('div', { class: 'stack', style: 'margin-top:14px' },
+    h('button', { class: 'btn big primary wide', type: 'button', onclick: async () => shareText(await buildText()) }, '💬 Als Nachricht teilen (WhatsApp …)'),
+    h('button', { class: 'btn wide', type: 'button', onclick: () => {
+      const ws = words();
+      deliverFile(safeFileName(sname()) + '.vokabeln.json', { app: 'vokabeltrainer', type: 'unit', v: 1, unit: { name: sname(), langA: u.langA, langB: u.langB, words: ws.map(w => ({ a: w.a, b: w.b })) } });
+    } }, '📄 Als Datei teilen'),
+    h('button', { class: 'btn wide', type: 'button', onclick: async () => {
+      try { await navigator.clipboard.writeText(await buildText()); toast('📋 Kopiert'); } catch (e) { toast('⚠️ Kopieren ist hier nicht möglich'); }
+    } }, '📋 Kopieren')));
+  node.append(h('p', { class: 'mu small', style: 'margin-top:14px' }, '🔒 Geteilt werden nur Name und Wörter der Einheit – kein Profil und kein Fortschritt. Die Vokabeln stecken im Link selbst, es gibt keinen Server.'));
+  return { title: 'Teilen', node };
+};
 
 Views.unit = ({ id }) => {
   const u = getUnit(id);
@@ -883,14 +1102,13 @@ Views.unit = ({ id }) => {
       tb.append(h('tr', {}, h('td', { class: 'st' }, h('span', { class: 'dot ' + cls })), h('td', {}, w.a), h('td', {}, w.b)));
     }
     node.append(h('h2', {}, 'Wörter'), h('div', { class: 'card', style: 'padding:6px 10px' },
-      h('table', { class: 'wl' }, h('thead', {}, h('tr', {}, h('td'), h('td', { class: 'mu small' }, LANGS[u.langA].name), h('td', { class: 'mu small' }, LANGS[u.langB].name))), tb),
+      h('table', { class: 'wl' }, h('thead', {}, h('tr', {}, h('td', { class: 'st' }), h('td', { class: 'mu small' }, LANGS[u.langA].name), h('td', { class: 'mu small' }, LANGS[u.langB].name))), tb),
       h('div', { class: 'legend' }, h('span', {}, h('span', { class: 'dot ok' }), 'gelernt'), h('span', {}, h('span', { class: 'dot mid' }), 'unsicher'), h('span', {}, h('span', { class: 'dot bad' }), 'Fehler'), h('span', {}, h('span', { class: 'dot' }), 'neu'))));
   }
   node.append(h('h2', {}, 'Einheit verwalten'), h('div', { class: 'grid2' },
     h('button', { class: 'btn', type: 'button', onclick: () => go('unitEdit', { id: u.id }) }, '✏️ Bearbeiten'),
     h('button', { class: 'btn', type: 'button', onclick: () => go('scan', { unitId: u.id }) }, '📷 Wörter scannen'),
-    h('button', { class: 'btn', type: 'button', disabled: !u.words.length, onclick: () => deliverFile(safeFileName(u.name) + '.vokabeln.json',
-      { app: 'vokabeltrainer', type: 'unit', v: 1, unit: { name: u.name, langA: u.langA, langB: u.langB, words: u.words.map(w => ({ a: w.a, b: w.b })) } }) }, '🔗 Teilen'),
+    h('button', { class: 'btn', type: 'button', disabled: !u.words.length, onclick: () => go('share', { id: u.id }) }, '💬 Teilen'),
     h('button', { class: 'btn', type: 'button', disabled: p.units.length < 2, onclick: () => go('merge', { id: u.id }) }, '🔀 Zusammenführen'),
     h('button', { class: 'btn', type: 'button', disabled: !u.words.length, onclick: async () => {
       if (!await confirmBox('Fortschritt und Sterne dieser Einheit zurücksetzen?', 'Zurücksetzen')) return;
@@ -927,7 +1145,8 @@ Views.unitEdit = (params) => {
   if (u && !params.fromScan) nameWrap.hidden = false;
   else nameWrap.hidden = params.target !== 'new';
   node.append(nameWrap);
-  if (params.fromScan) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen und korrigieren: Die Texterkennung macht Fehler. Gelbe Zeilen sind unvollständig, rot unterstrichene Wörter sind evtl. falsch geschrieben (Rechtschreibprüfung des Geräts).'));
+  if (params.fromText) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen: Stimmen die Wortpaare und die Spalten? Gelbe Zeilen sind unvollständig.'));
+  else if (params.fromScan) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen und korrigieren: Die Texterkennung macht Fehler. Gelbe Zeilen sind unvollständig, rot unterstrichene Wörter sind evtl. falsch geschrieben (Rechtschreibprüfung des Geräts).'));
   // Zeilen
   const list = h('div');
   const mkRow = (r) => {
@@ -990,7 +1209,7 @@ Views.unitEdit = (params) => {
     else replaceView('unit', { id: target.id });
   };
   node.append(h('div', { class: 'sticky-bot' }, h('div', {}, h('button', { class: 'btn big primary', type: 'button', onclick: saveIt }, '💾 Speichern'))));
-  return { title: u ? 'Einheit bearbeiten' : (params.fromScan ? 'Scan prüfen' : 'Neue Einheit'), node, focus: (!u && !params.fromScan) ? nameInp : null };
+  return { title: u ? 'Einheit bearbeiten' : (params.fromText ? 'Import prüfen' : params.fromScan ? 'Scan prüfen' : 'Neue Einheit'), node, focus: (!u && !params.fromScan) ? nameInp : null };
 };
 
 Views.merge = ({ id }) => {
@@ -1271,7 +1490,7 @@ Views.guide = () => {
     sec('🎯 Üben', '🃏 Lernen: Karte umdrehen und ehrlich sagen, ob du es gewusst hast.', '✏️ Schreiben: Wort eintippen und prüfen.', '🔤 Auswahl: die richtige Antwort antippen.', '📝 Test: ohne Hilfe, mit Ergebnis und bis zu 3 Sternen.'),
     sec('🔁 Fehler zuerst', 'Wörter, die du falsch hattest, kommen zuerst und während der Übung nochmal dran. Ein Wort gilt als gelernt, wenn es zweimal hintereinander richtig war. Mit „Nur Fehler üben“ übst du gezielt vor der Schularbeit.'),
     sec('⚙️ Schwierigkeit', 'In den Einstellungen: Anzahl Wörter, Tippfehler-Toleranz, Groß-/Kleinschreibung, Zeitlimit im Test und Anzahl der Antworten bei Multiple Choice.'),
-    sec('🔗 Teilen & Sichern', 'Eine Einheit über „Teilen“ als Datei verschicken; das andere Gerät importiert sie am Startbildschirm. Eine Sicherung aller Daten gibt es unter Info → Datensicherung.'),
+    sec('💬 Teilen & Importieren', 'In der Einheit auf „Teilen“ tippen und z. B. WhatsApp wählen. Die Nachricht enthält die Wortliste und einen Link. Wer den Link antippt, bekommt die Vokabeln in seine App – mit Vorschau. Alternativ die Nachricht kopieren und unter „Vokabeln importieren“ einfügen, oder als Datei teilen.', 'Eine Sicherung aller Daten gibt es unter Info → Datensicherung.'),
     sec('📲 Installieren', 'In Chrome (Android) im Menü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen. Danach funktioniert die App auch ohne Internet.'));
   return { title: 'Anleitung', node };
 };
@@ -1326,6 +1545,23 @@ TTS.init();
 nav.stack = [{ view: profile() ? 'dash' : 'profiles', params: {} }];
 try { history.replaceState({ voc: 1, d: 0 }, ''); } catch (e) { nav.hist = false; }
 render();
+// Eingehende Vokabeln: Link (#u=…) oder „Teilen an“ (?text=…), danach aus der Adresszeile entfernen
+(() => {
+  let incoming = '';
+  try {
+    const sp = new URLSearchParams(location.search);
+    incoming = ['title', 'text', 'url'].map(k => sp.get(k) || '').filter(Boolean).join('\n');
+    if (/^#u=/.test(location.hash)) incoming = location.hash + '\n' + incoming;
+    if (location.search || location.hash) history.replaceState({ voc: 1, d: 0 }, '', location.pathname);
+  } catch (e) {}
+  if (incoming.trim()) handleIncoming(incoming, false);
+})();
+window.addEventListener('hashchange', () => {
+  if (!/^#u=/.test(location.hash)) return;
+  const t = location.hash;
+  try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+  handleIncoming(t, false);
+});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }

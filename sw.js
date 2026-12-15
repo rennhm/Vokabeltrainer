@@ -2,7 +2,7 @@
    Seite: network-first (3,5 s Timeout), Rest: cache-first.
    Texterkennung (ocr/): eigener Cache, wird erst bei Bedarf befüllt und
    bleibt bei App-Updates erhalten (Name hängt an der Tesseract-Version). */
-const CACHE = 'voc-1.0.0';
+const CACHE = 'voc-1.1.0';
 const OCR_CACHE = 'voc-ocr-tess7.0.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -21,7 +21,8 @@ function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new E
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(3500)]);
+    // Immer die Startseite ohne Query laden: geteilte Vokabeln (?text=…) gehen nicht an den Server
+    const res = await Promise.race([fetch(self.registration.scope, { cache: 'no-cache' }), timeout(3500)]);
     if (res && res.ok) cache.put('index.html', res.clone());
     return res;
   } catch (err) {
