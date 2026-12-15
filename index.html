@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b7a7c">
+<meta name="description" content="Vokabeltrainer Deutsch–Englisch für Kinder. Offline, ohne Anmeldung, Daten bleiben am Gerät.">
+<title>Vokabeltrainer</title>
+<meta name="claude:search" content="Vokabeltrainer Deutsch–Englisch für Kinder als offlinefähige Web-App. Kinder legen Profile und Übungseinheiten an, fotografieren Vokabellisten mit Texterkennung und üben mit Karteikarten, Schreiben, Multiple Choice und Test. Türkis-orange, große Knöpfe, Sterne als Belohnung. Ähnlich einer Vokabel-Lernkartei.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --tq:#0b7a7c; --tq-d:#085c5e; --tq-l:#d9f1f1; --or:#f28c28; --or-d:#c96a0e; --or-l:#fde8d3;
+  --bg:#f3fafa; --card:#fff; --tx:#16302f; --mu:#566b6a; --bd:#c9dede;
+  --ok:#1a8a44; --ok-l:#dcf5e5; --bad:#c62f2f; --bad-l:#fbe2e2; --warn-l:#fff4d6;
+  --r:16px; --sh:0 2px 8px rgba(11,60,60,.10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:18px;line-height:1.4;color:var(--tx);background:var(--bg);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--tq);color:#fff;display:flex;align-items:center;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));min-height:56px;box-shadow:var(--sh)}
+header h1{flex:1;font-size:1.15rem;margin:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{min-width:44px;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:1.3rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
+.hbtn:active{background:rgba(255,255,255,.3)}
+.chip{font-size:1rem;gap:6px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+h2{font-size:1.2rem;margin:20px 0 8px}
+h3{font-size:1.05rem;margin:16px 0 6px}
+p{margin:6px 0}
+.mu{color:var(--mu)}
+.small{font-size:.9rem}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin:10px 0}
+.btn{min-height:48px;border:2px solid var(--bd);background:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;touch-action:manipulation}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.primary{background:var(--tq);border-color:var(--tq);color:#fff}
+.btn.accent{background:var(--or);border-color:var(--or);color:#1d1200}
+.btn.danger{background:#fff;border-color:var(--bad);color:var(--bad)}
+.btn.danger.solid{background:var(--bad);color:#fff}
+.btn.big{min-height:64px;font-size:1.15rem;border-radius:18px}
+.btn.wide{width:100%}
+.btn:focus-visible,.hbtn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1}
+.stack>*{margin:8px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;min-width:56px;border:2px solid var(--bd);background:#fff;border-radius:12px;font-weight:600;cursor:pointer;padding:6px 10px}
+.seg button[aria-pressed="true"]{background:var(--tq);border-color:var(--tq);color:#fff}
+label.fld{display:block;font-weight:600;margin:12px 0 6px}
+input[type=text],textarea,select{width:100%;min-height:48px;border:2px solid var(--bd);border-radius:12px;padding:8px 12px;background:#fff}
+textarea{min-height:140px;resize:vertical}
+input[type=text]:focus,textarea:focus{border-color:var(--tq)}
+.unit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;border:0;font-weight:400}
+.unit .nm{font-weight:700;font-size:1.08rem}
+.unit .grow{flex:1;min-width:0}
+.bar{height:10px;background:var(--tq-l);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--tq);border-radius:6px;transition:width .3s}
+.stars{color:var(--or);letter-spacing:2px;white-space:nowrap;font-size:1.1rem}
+.stars .off{color:#c8d6d6}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 7px;border-radius:8px;background:var(--tq-l);color:var(--tq-d);vertical-align:middle}
+.empty{text-align:center;padding:26px 10px;color:var(--mu)}
+.empty .em{font-size:3rem}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.modes .btn{flex-direction:column;min-height:92px;font-size:1.05rem;gap:2px}
+.modes .btn .ic{font-size:1.9rem}
+.wl{width:100%;border-collapse:collapse;font-size:1rem;table-layout:fixed}
+.wl td{padding:8px 6px;border-bottom:1px solid #e3eeee;vertical-align:top;word-break:break-word}
+.wl td.st,.wl thead td:first-child{width:24px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#c8d6d6;margin-top:6px}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.mid{background:var(--or)}
+.legend{font-size:.85rem;color:var(--mu);display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.legend .dot{margin:0 4px 0 0;vertical-align:-1px}
+.ed-row{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;margin:6px 0;align-items:center}
+.ed-row input{min-width:0}
+.ed-row.warn input{background:var(--warn-l)}
+.ed-row .x{min-height:44px;min-width:44px;border:0;background:transparent;font-size:1.2rem;cursor:pointer;color:var(--mu);border-radius:10px}
+.ed-head{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;font-weight:700;color:var(--mu);font-size:.9rem}
+.sticky-bot{position:fixed;left:0;right:0;bottom:0;background:rgba(243,250,250,.96);border-top:1px solid var(--bd);padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));z-index:4}
+.sticky-bot>div{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.sticky-bot .btn{flex:1}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.prog .bar{flex:1;margin:0;height:12px}
+.qcard{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:26px 18px;text-align:center;margin:8px 0 14px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;border:3px solid transparent}
+button.qcard{cursor:pointer;font-weight:400}
+.qcard .lang{font-size:.85rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+.qcard .word{font-size:2rem;font-weight:700;word-break:break-word;line-height:1.2}
+.qcard .ans{font-size:1.6rem;font-weight:700;color:var(--tq-d);word-break:break-word}
+.qcard .hint{font-size:.9rem;color:var(--mu)}
+.qcard.ok{border-color:var(--ok);background:var(--ok-l)}
+.qcard.bad{border-color:var(--bad);background:var(--bad-l)}
+.answer{font-size:1.4rem;text-align:center;min-height:58px}
+.fb{border-radius:16px;padding:12px 14px;margin:12px 0;font-size:1.1rem;font-weight:600;text-align:center}
+.fb.ok{background:var(--ok-l);color:#0d5a2b}
+.fb.bad{background:var(--bad-l);color:#7d1b1b}
+.fb .sol{display:block;font-size:1.35rem;margin-top:4px;color:var(--tx)}
+.mc{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:560px){.mc{grid-template-columns:1fr 1fr}}
+.mc .btn{min-height:64px;font-size:1.2rem;font-weight:600;word-break:break-word}
+.mc .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.mc .btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.timer{height:8px;background:var(--or-l);border-radius:5px;overflow:hidden;margin:4px 0 10px}
+.timer>i{display:block;height:100%;background:var(--or);width:100%}
+.big-stars{font-size:3.2rem;text-align:center;letter-spacing:6px;color:var(--or)}
+.big-stars .off{color:#d3e0e0}
+.score{font-size:2.2rem;font-weight:800;text-align:center;margin:4px 0}
+.center{text-align:center}
+.av{font-size:1.8rem;width:52px;height:52px;border-radius:50%;background:var(--tq-l);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.avs button{min-height:52px;font-size:1.7rem;border:3px solid transparent;border-radius:14px;background:var(--tq-l);cursor:pointer}
+.avs button[aria-pressed="true"]{border-color:var(--or);background:var(--or-l)}
+.foot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px}
+.foot .btn{flex-direction:column;gap:0;font-size:.9rem;min-height:64px}
+.foot .btn span{font-size:1.4rem}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1f3a39;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw;box-shadow:var(--sh);font-size:1rem}
+dialog{border:0;border-radius:18px;padding:18px;max-width:min(92vw,440px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(10,40,40,.45)}
+dialog .row{justify-content:flex-end;margin-top:14px}
+.ph{background:var(--warn-l);border-radius:6px;padding:0 4px}
+.info p,.info li{font-size:1rem}
+.preview{max-width:100%;max-height:50vh;display:block;margin:10px auto;border-radius:12px;box-shadow:var(--sh)}
+.note{background:var(--or-l);border-radius:12px;padding:10px 12px;font-size:.95rem;margin:10px 0}
+.speak{min-width:44px;min-height:44px;border:0;border-radius:50%;background:var(--tq-l);font-size:1.2rem;cursor:pointer}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (min-width:700px){body{font-size:19px}.modes{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="main" tabindex="-1"></main>
+<noscript><p style="padding:20px">Bitte JavaScript aktivieren.</p></noscript>
+<script>
+'use strict';
+/* =====================================================================
+   Vokabeltrainer – Single-File-App (HTML/CSS/Vanilla-JS)
+   Sicherheit: Nutzerdaten werden ausschließlich über textContent / DOM-APIs
+   ausgegeben (kein innerHTML, kein eval). Importe werden strikt validiert.
+   ===================================================================== */
+const VERSION = '1.0.0';
+const STORE_KEY = 'voc-data-v1';
+// Offenlegung § 25 MedienG – vor Veröffentlichung ausfüllen:
+const IMPRINT = {
+  name: '[PLATZHALTER: Vor- und Nachname]',
+  ort: '[PLATZHALTER: Wohnort]',
+  kontakt: '[PLATZHALTER: Kontakt, z. B. E-Mail]'
+};
+const NEWS = [
+  { v: '1.0.0', items: [
+    'Erste Version: Profile, Übungseinheiten, Lernen, Schreiben, Multiple Choice und Test',
+    'Vokabeln abfotografieren mit Texterkennung direkt am Gerät',
+    'Wörter mit Fehlern kommen zuerst und öfter dran',
+    'Einheiten teilen, Datensicherung als Datei'
+  ]}
+];
+const LANGS = {
+  en: { name: 'Englisch', short: 'EN', tts: 'en-GB' },
+  de: { name: 'Deutsch',  short: 'DE', tts: 'de-AT' }
+};
+const LIMITS = { name: 60, pname: 30, word: 150, words: 2000, units: 300, profiles: 12, file: 5 * 1024 * 1024 };
+const AVATARS = ['🦊','🐼','🐸','🦁','🐧','🐙','🦄','🐢','🐝','🐬','🦉','🐨'];
+const DEFAULT_SETTINGS = { dir: 'toA', count: 0, tol: 1, caseS: false, time: 0, mc: 4 };
+const PRAISE = ['Super! 🎉', 'Richtig! ⭐', 'Toll gemacht! 👏', 'Klasse! 🙌', 'Genau! 💪', 'Spitze! 🚀'];
+const COMFORT = ['Fast! Merk dir:', 'Nicht schlimm – richtig ist:', 'Gleich nochmal üben:', 'Knapp daneben:'];
+
+/* ---------------- Hilfsfunktionen ---------------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k of Object.keys(props)) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked' || k === 'disabled' || k === 'hidden') el[k] = !!v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.setAttribute('style', v);
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const $ = (sel, root = document) => root.querySelector(sel);
+const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function uid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+function median(arr) { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function cleanStr(s, max) {
+  if (typeof s !== 'string') return '';
+  return s.replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ')
+          .replace(/\s+/g, ' ').trim().slice(0, max);
+}
+function cleanInt(n, min, max, def) { n = Number(n); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def; }
+function cleanId(id) { return (typeof id === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(id)) ? id : uid(); }
+function plural(n, one, many) { return n === 1 ? `1 ${one}` : `${n} ${many}`; }
+function safeFileName(s) { return (cleanStr(s, 40).replace(/[^A-Za-z0-9ÄÖÜäöüß _-]/g, '_').replace(/\s+/g, '_') || 'vokabeln'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+/* ---------------- Datenmodell & Speicher ---------------- */
+function emptyData() { return { app: 'vokabeltrainer', v: 1, active: null, tts: false, profiles: [] }; }
+function cleanSettings(s) {
+  s = (s && typeof s === 'object') ? s : {};
+  return {
+    dir: ['toA', 'toB', 'mix'].includes(s.dir) ? s.dir : DEFAULT_SETTINGS.dir,
+    count: [0, 10, 20, 30].includes(s.count) ? s.count : 0,
+    tol: [0, 1, 2].includes(s.tol) ? s.tol : 1,
+    caseS: s.caseS === true,
+    time: [0, 10, 20, 30].includes(s.time) ? s.time : 0,
+    mc: [3, 4, 6].includes(s.mc) ? s.mc : 4
+  };
+}
+function cleanWord(w) {
+  if (!w || typeof w !== 'object') return null;
+  const a = cleanStr(w.a, LIMITS.word), b = cleanStr(w.b, LIMITS.word);
+  if (!a || !b) return null;
+  return { id: cleanId(w.id), a, b,
+    right: cleanInt(w.right, 0, 1e6, 0), wrong: cleanInt(w.wrong, 0, 1e6, 0),
+    streak: cleanInt(w.streak, 0, 1e6, 0), seen: cleanInt(w.seen, 0, 9e15, 0) };
+}
+function cleanUnit(u) {
+  if (!u || typeof u !== 'object') return null;
+  const name = cleanStr(u.name, LIMITS.name);
+  if (!name || !Array.isArray(u.words)) return null;
+  const words = [];
+  for (const w of u.words.slice(0, LIMITS.words)) { const cw = cleanWord(w); if (cw) words.push(cw); }
+  return { id: cleanId(u.id), name,
+    langA: Object.hasOwn(LANGS, u.langA) ? u.langA : 'en',
+    langB: Object.hasOwn(LANGS, u.langB) ? u.langB : 'de',
+    created: cleanInt(u.created, 0, 9e15, Date.now()), best: cleanInt(u.best, 0, 3, 0), words };
+}
+function cleanProfile(p) {
+  if (!p || typeof p !== 'object') return null;
+  const name = cleanStr(p.name, LIMITS.pname);
+  if (!name) return null;
+  const units = [];
+  if (Array.isArray(p.units)) for (const u of p.units.slice(0, LIMITS.units)) { const cu = cleanUnit(u); if (cu) units.push(cu); }
+  return { id: cleanId(p.id), name, avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[0], settings: cleanSettings(p.settings), units };
+}
+function sanitizeData(d) {
+  if (!d || typeof d !== 'object' || d.app !== 'vokabeltrainer' || !Array.isArray(d.profiles)) return null;
+  const out = emptyData();
+  out.tts = d.tts === true;
+  const seen = new Set();
+  for (const p of d.profiles.slice(0, LIMITS.profiles)) {
+    const cp = cleanProfile(p);
+    if (!cp) continue;
+    if (seen.has(cp.id)) cp.id = uid();
+    seen.add(cp.id);
+    out.profiles.push(cp);
+  }
+  out.active = out.profiles.some(p => p.id === d.active) ? d.active : (out.profiles[0]?.id || null);
+  return out;
+}
+
+let storageOk = true;
+function loadData() {
+  try {
+    const t = '__voc_test__';
+    localStorage.setItem(t, '1'); localStorage.removeItem(t);
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return emptyData();
+    return sanitizeData(JSON.parse(raw)) || emptyData();
+  } catch (e) {
+    storageOk = false;
+    return emptyData();
+  }
+}
+let data = loadData();
+let saveTimer = null;
+function save(now) {
+  if (!storageOk) return;
+  clearTimeout(saveTimer);
+  const doSave = () => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) { toast('⚠️ Speichern fehlgeschlagen (Speicher voll?)'); }
+  };
+  if (now) doSave(); else saveTimer = setTimeout(doSave, 250);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
+
+const profile = () => data.profiles.find(p => p.id === data.active) || null;
+const getUnit = (id) => profile()?.units.find(u => u.id === id) || null;
+const known = (w) => w.streak >= 2;
+const problem = (w) => w.wrong > 0 && w.streak < 2;
+function unitProgress(u) { return u.words.length ? Math.round(100 * u.words.filter(known).length / u.words.length) : 0; }
+function totalStars(p) { return p.units.reduce((s, u) => s + u.best, 0); }
+
+/* ---------------- Antwortprüfung ---------------- */
+function fold(s, caseS) {
+  s = String(s).normalize('NFC').replace(/[’‘´`]/g, "'").replace(/[“”„]/g, '"').replace(/\s+/g, ' ').trim();
+  if (!caseS) s = s.toLocaleLowerCase('de');
+  s = s.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss');
+  return s.replace(/^[.!?;:"]+|[.!?;:"]+$/g, '').trim();
+}
+const stripArticles = (s) => s.replace(/^(to|the)\s+/i, '').replace(/^(to|the)\s+/i, '');
+function variants(expected) {
+  const out = [];
+  for (let p of String(expected).split(/[\/,;]/)) {
+    p = p.trim();
+    if (!p) continue;
+    out.push(p);
+    if (/\(.*\)/.test(p)) { out.push(p.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()); out.push(p.replace(/[()]/g, '')); }
+  }
+  return out.length ? out : [String(expected)];
+}
+function displayVariant(expected) { return variants(expected)[0]; }
+function tolFor(len, tol) { if (tol === 0) return 0; if (tol === 1) return len >= 5 ? 1 : 0; return len >= 8 ? 2 : (len >= 4 ? 1 : 0); }
+function lev(a, b, cap) {
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > cap) return cap + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function checkOne(given, expected, st) {
+  const g = stripArticles(fold(given, st.caseS));
+  if (!g) return { ok: false, exact: false };
+  let res = { ok: false, exact: false };
+  for (const v of variants(expected)) {
+    const e = stripArticles(fold(v, st.caseS));
+    if (!e) continue;
+    if (g === e) return { ok: true, exact: true };
+    const allowed = tolFor(e.length, st.tol);
+    if (allowed > 0 && lev(g, e, allowed) <= allowed) res = { ok: true, exact: false };
+  }
+  return res;
+}
+function checkAnswer(given, expected, st) {
+  const parts = String(given).split(/[\/,;]/).map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return { ok: false, exact: false };
+  let exact = true;
+  for (const p of parts) { const r = checkOne(p, expected, st); if (!r.ok) return { ok: false, exact: false }; exact = exact && r.exact; }
+  return { ok: true, exact };
+}
+
+/* ---------------- Sprachausgabe (optional) ---------------- */
+const TTS = {
+  voices: [],
+  supported: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function',
+  init() {
+    if (!this.supported) return;
+    const load = () => { this.voices = speechSynthesis.getVoices() || []; };
+    load();
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', load);
+  },
+  pick(tag) {
+    const pre = tag.slice(0, 2).toLowerCase();
+    const c = this.voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(pre));
+    return c.find(v => v.localService && v.lang.toLowerCase().replace('_', '-') === tag.toLowerCase())
+      || c.find(v => v.localService) || c[0] || null;
+  },
+  hasLocal(tag) { const v = this.pick(tag); return !!(v && v.localService); },
+  speak(text, lc) {
+    if (!data.tts || !this.supported) return;
+    try {
+      speechSynthesis.cancel();
+      const tag = LANGS[lc]?.tts || 'en-GB';
+      const u = new SpeechSynthesisUtterance(displayVariant(text));
+      u.lang = tag; u.rate = 0.9;
+      const v = this.pick(tag); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) { /* ignorieren */ }
+  }
+};
+function speakBtn(text, lc) {
+  if (!data.tts || !TTS.supported) return null;
+  return h('button', { class: 'speak', type: 'button', 'aria-label': 'Vorlesen', title: 'Vorlesen',
+    onclick: (e) => { e.stopPropagation(); TTS.speak(text, lc); } }, '🔊');
+}
+
+/* ---------------- UI-Bausteine ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 2600);
+}
+function dialogBox(build) {
+  return new Promise(resolve => {
+    const dlg = h('dialog');
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; try { dlg.close(); } catch (e) {} dlg.remove(); resolve(v); };
+    build(dlg, finish);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); });
+    document.body.append(dlg);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+}
+function confirmBox(msg, ok = 'OK', danger = false) {
+  return dialogBox((dlg, finish) => {
+    dlg.append(h('p', { text: msg }), h('div', { class: 'row' },
+      h('button', { class: 'btn', type: 'button', onclick: () => finish(false) }, 'Abbrechen'),
+      h('button', { class: danger ? 'btn danger solid' : 'btn primary', type: 'button', onclick: () => finish(true) }, ok)));
+  }).then(v => v === true);
+}
+function promptBox(msg, value = '', max = LIMITS.name) {
+  return dialogBox((dlg, finish) => {
+    const inp = h('input', { type: 'text', value, maxlength: max, autocomplete: 'off' });
+    const ok = () => { const v = cleanStr(inp.value, max); if (v) finish(v); else inp.focus(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    dlg.append(h('p', { text: msg }), inp, h('div', { class: 'row' },
+      h('button', { class: 'btn', type: 'button', onclick: () => finish(null) }, 'Abbrechen'),
+      h('button', { class: 'btn primary', type: 'button', onclick: ok }, 'OK')));
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+function seg(options, value, onChange, label) {
+  const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': label || '' });
+  for (const [val, text] of options) {
+    wrap.append(h('button', { type: 'button', 'aria-pressed': String(val === value), onclick: () => {
+      wrap.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      wrapBtn(val).setAttribute('aria-pressed', 'true'); onChange(val);
+    } }, text));
+  }
+  const vals = options.map(o => o[0]);
+  const wrapBtn = (val) => wrap.children[vals.indexOf(val)];
+  return wrap;
+}
+function starsEl(n, cls = 'stars') {
+  const el = h('span', { class: cls, 'aria-label': `${n} von 3 Sternen` });
+  for (let i = 0; i < 3; i++) el.append(h('span', { class: i < n ? '' : 'off' }, '★'));
+  return el;
+}
+function langLabel(u, side) { return LANGS[side === 'a' ? u.langA : u.langB].name; }
+function pickFile(accept, capture) {
+  return new Promise(resolve => {
+    const inp = h('input', { type: 'file', accept, class: 'sr' });
+    if (capture) inp.setAttribute('capture', 'environment');
+    inp.addEventListener('change', () => { resolve(inp.files && inp.files[0] || null); inp.remove(); });
+    document.body.append(inp);
+    inp.click();
+  });
+}
+function readJsonFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('Keine Datei'));
+    if (file.size > LIMITS.file) return reject(new Error('Datei ist zu groß'));
+    const r = new FileReader();
+    r.onload = () => { try { resolve(JSON.parse(String(r.result))); } catch (e) { reject(new Error('Keine gültige JSON-Datei')); } };
+    r.onerror = () => reject(new Error('Datei nicht lesbar'));
+    r.readAsText(file);
+  });
+}
+async function deliverFile(name, obj) {
+  const file = new File([JSON.stringify(obj, null, 1)], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(file);
+  const a = h('a', { href: url, download: name, class: 'sr' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------------- Navigation (history/popstate) ---------------- */
+const nav = { stack: [], hist: true };
+let cleanups = [];
+function onCleanup(fn) { cleanups.push(fn); }
+function runCleanups() { const c = cleanups; cleanups = []; c.forEach(f => { try { f(); } catch (e) {} }); }
+function go(view, params = {}) {
+  nav.stack.push({ view, params });
+  if (nav.hist) { try { history.pushState({ voc: 1, d: nav.stack.length - 1 }, ''); } catch (e) { nav.hist = false; } }
+  render();
+}
+function replaceView(view, params = {}) { nav.stack[nav.stack.length - 1] = { view, params }; render(); }
+function back() {
+  if (nav.stack.length <= 1) return;
+  if (nav.hist) history.back(); else { nav.stack.pop(); render(); }
+}
+function home() {
+  const d = nav.stack.length - 1;
+  if (d <= 0) return;
+  if (nav.hist) history.go(-d); else { nav.stack.length = 1; render(); }
+}
+function resetNav(view) {
+  // Neue Wurzel (z. B. nach Profilwechsel): Verlauf zurück auf Ebene 0
+  const d = nav.stack.length - 1;
+  nav.stack = [{ view, params: {} }];
+  if (nav.hist && d > 0) { nav.pendingRoot = true; history.go(-d); } else render();
+}
+window.addEventListener('popstate', (e) => {
+  const st = e.state;
+  const d = (st && st.voc && Number.isInteger(st.d)) ? st.d : 0;
+  if (nav.pendingRoot) { nav.pendingRoot = false; render(); return; }
+  if (d < nav.stack.length - 1) nav.stack.length = d + 1;
+  else if (d > nav.stack.length - 1) { try { history.go(-(d - (nav.stack.length - 1))); } catch (err) {} return; }
+  render();
+});
+
+function render() {
+  runCleanups();
+  if (TTS.supported) try { speechSynthesis.cancel(); } catch (e) {}
+  const top = nav.stack[nav.stack.length - 1];
+  let view = top.view;
+  if (!profile() && !['profiles', 'profileEdit', 'info', 'guide'].includes(view)) { view = 'profiles'; top.view = 'profiles'; }
+  const V = Views[view] || Views.dash;
+  const res = V(top.params || {});
+  const hdr = $('#hdr');
+  hdr.replaceChildren();
+  if (nav.stack.length > 1) {
+    hdr.append(h('button', { class: 'hbtn', type: 'button', 'aria-label': 'Zurück', title: 'Zurück', onclick: back }, '←'));
+    if (nav.stack.length > 2) hdr.append(h('button', { class: 'hbtn', type: 'button', 'aria-label': 'Startseite', title: 'Startseite', onclick: home }, '⌂'));
+  }
+  hdr.append(h('h1', { text: res.title || 'Vokabeltrainer' }));
+  if (res.headerRight) hdr.append(res.headerRight);
+  const main = $('#main');
+  main.replaceChildren(res.node);
+  if (!res.keepScroll) window.scrollTo(0, 0);
+  if (res.focus) setTimeout(() => res.focus.focus(), 30);
+}
+
+/* ---------------- Übungs-Logik ---------------- */
+function orderWords(entries) {
+  // Variante B: alle Wörter der Einheit, Fehlerwörter zuerst, dann neue, unsichere, gelernte
+  const g = [[], [], [], []];
+  for (const e of entries) {
+    const w = e.w;
+    if (problem(w)) g[0].push(e);
+    else if (w.right + w.wrong === 0) g[1].push(e);
+    else if (!known(w)) g[2].push(e);
+    else g[3].push(e);
+  }
+  g[0].sort((x, y) => (y.w.wrong - y.w.right) - (x.w.wrong - x.w.right) || Math.random() - 0.5);
+  return [...g[0], ...shuffle(g[1]), ...shuffle(g[2]), ...shuffle(g[3])];
+}
+let S = null; // aktive Übung
+function startSession(params) {
+  const p = profile(); const st = p.settings;
+  const units = params.unitIds.map(getUnit).filter(Boolean);
+  let entries = [];
+  for (const u of units) for (const w of u.words) entries.push({ u, w });
+  if (params.wids) { const set = new Set(params.wids); entries = entries.filter(e => set.has(e.w.id)); }
+  else if (params.onlyWrong) entries = entries.filter(e => problem(e.w));
+  if (!entries.length) return null;
+  entries = orderWords(entries);
+  if (st.count > 0 && !params.wids) entries = entries.slice(0, st.count);
+  if (params.mode === 'test') shuffle(entries);
+  const items = entries.map(e => {
+    const dir = st.dir === 'mix' ? (Math.random() < 0.5 ? 'toA' : 'toB') : st.dir;
+    return { u: e.u, w: e.w, dir };
+  });
+  return { ...params, st, items, pos: 0, first: new Map(), reps: new Map(), given: new Map(), total: items.length };
+}
+function q(item) {
+  const u = item.u, w = item.w;
+  return item.dir === 'toA'
+    ? { prompt: w.b, pLang: u.langB, answer: w.a, aLang: u.langA }
+    : { prompt: w.a, pLang: u.langA, answer: w.b, aLang: u.langB };
+}
+function record(item, ok, given) {
+  const w = item.w;
+  if (ok) { w.right++; w.streak++; } else { w.wrong++; w.streak = 0; }
+  w.seen = Date.now();
+  if (!S.first.has(w.id)) { S.first.set(w.id, ok); if (given !== undefined) S.given.set(w.id, given); }
+  if (!ok && S.mode !== 'test') {
+    const n = S.reps.get(w.id) || 0;
+    if (n < 2) { S.reps.set(w.id, n + 1); S.items.splice(Math.min(S.pos + 4, S.items.length), 0, { ...item }); }
+  }
+  save();
+}
+function practiceTitle(mode) { return { learn: 'Lernen', write: 'Schreiben', mc: 'Multiple Choice', test: 'Test' }[mode] || 'Üben'; }
+function launch(params, replace) {
+  const sess = startSession(params);
+  if (!sess) { toast('Keine passenden Wörter gefunden.'); return; }
+  if (params.mode === 'mc' && mcPool(sess).length < 2) { toast('Für Multiple Choice braucht es mindestens 2 Wörter.'); return; }
+  S = sess;
+  (replace ? replaceView : go)('practice', params);
+}
+function mcPool(sess) {
+  const p = profile(); const pool = [];
+  const all = new Set(sess.unitIds);
+  for (const u of p.units) for (const w of u.words) pool.push({ u, w, own: all.has(u.id) });
+  return pool;
+}
+function mcOptions(item) {
+  const { answer } = q(item);
+  const key = (s) => fold(displayVariant(s), false);
+  const seen = new Set([key(answer)]);
+  const field = item.dir === 'toA' ? 'a' : 'b';
+  const pool = mcPool(S);
+  const own = shuffle(pool.filter(e => e.own)), other = shuffle(pool.filter(e => !e.own));
+  const opts = [displayVariant(answer)];
+  for (const e of [...own, ...other]) {
+    if (opts.length >= S.st.mc) break;
+    const t = e.w[field]; const k = key(t);
+    if (seen.has(k)) continue;
+    seen.add(k); opts.push(displayVariant(t));
+  }
+  return shuffle(opts);
+}
+
+/* ---------------- Texterkennung (lokal, Tesseract.js) ---------------- */
+const OCR = {
+  worker: null, progressCb: null, failed: false,
+  possible() { return /^https?:$/.test(location.protocol) && typeof WebAssembly === 'object' && typeof Worker === 'function'; },
+  loadLib() {
+    if (window.Tesseract) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'ocr/tesseract.min.js';
+      s.onload = () => window.Tesseract ? res() : rej(new Error('lib'));
+      s.onerror = () => rej(new Error('lib'));
+      document.head.append(s);
+    });
+  },
+  async getWorker() {
+    if (this.worker) return this.worker;
+    await this.loadLib();
+    const base = new URL('ocr/', location.href).href;
+    this.worker = await window.Tesseract.createWorker(['eng', 'deu'], 1, {
+      workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang',
+      workerBlobURL: false, gzip: true,
+      logger: (m) => { if (this.progressCb) this.progressCb(m); },
+      errorHandler: (e) => console.warn('OCR', e)
+    });
+    await this.worker.setParameters({ preserve_interword_spaces: '1' });
+    return this.worker;
+  },
+  async recognize(canvas, cb) {
+    this.progressCb = cb;
+    const w = await this.getWorker();
+    const { data: res } = await w.recognize(canvas, {}, { blocks: true, text: true });
+    this.progressCb = null;
+    return res;
+  }
+};
+const SEP_TOKENS = new Set(['-', '–', '—', '=', ':', '|', '→', '->', '>', '•']);
+const IPA_RE = /[əɪʊʃʒθðæʌɔːˈˌɜɑɒŋ]/;
+function tidy(s) {
+  return cleanStr(String(s)
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\/[^/]*\//g, m => IPA_RE.test(m) ? ' ' : m)
+    .replace(/^\s*\d+\s*[.)]\s+/, '')
+    .replace(/^[\s\-–—=:|•·*]+|[\s\-–—=:|•·*]+$/g, ''), LIMITS.word);
+}
+function germanScore(texts) {
+  let s = 0;
+  for (const t of texts) {
+    if (!t) continue;
+    if (/[äöüßÄÖÜ]/.test(t)) s += 2;
+    if (/^(der|die|das|ein|eine|sich)\s/i.test(t)) s += 2;
+    if (/^(to|the|a|an)\s/i.test(t)) s -= 2;
+    if (/^[A-ZÄÖÜ]/.test(t)) s += 0.5;
+    if (/(ung|keit|heit|lich|isch|chen|sch)\b/i.test(t)) s += 1;
+    if (/(tion|ing|ly|ou|th|w)\b/i.test(t) || /\bth|wh/i.test(t)) s -= 0.5;
+  }
+  return s;
+}
+function orient(pairs) {
+  const full = pairs.filter(p => p.a && p.b);
+  if (full.length && germanScore(full.map(p => p.a)) > germanScore(full.map(p => p.b)) + 1) return pairs.map(p => ({ a: p.b, b: p.a }));
+  return pairs;
+}
+function splitLine(line) {
+  const l = String(line).replace(/\t/g, '  ');
+  const m = l.match(/\s+[-–—=:|→]\s+|\s*[=;|→]\s*|\s+[-–—]\s*|\s{2,}/);
+  if (m && m.index > 0) return { a: tidy(l.slice(0, m.index)), b: tidy(l.slice(m.index + m[0].length)) };
+  return { a: tidy(l), b: '' };
+}
+function pairsFromText(text) {
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) { if (!line.trim()) continue; const p = splitLine(line); if (p.a || p.b) out.push(p); }
+  return orient(out);
+}
+function pairsFromOcr(res) {
+  const words = [];
+  for (const b of res.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) {
+    const t = (w.text || '').trim();
+    if (!t || (w.confidence < 30 && t.length <= 2 && !SEP_TOKENS.has(t))) continue;
+    const bb = w.bbox;
+    words.push({ t, x0: bb.x0, x1: bb.x1, yc: (bb.y0 + bb.y1) / 2, hg: bb.y1 - bb.y0 });
+  }
+  if (!words.length) return [];
+  const medH = median(words.map(w => w.hg)) || 10;
+  words.sort((a, b) => a.yc - b.yc);
+  const rows = [];
+  for (const w of words) {
+    let r = null;
+    for (let i = rows.length - 1; i >= Math.max(0, rows.length - 3); i--) if (Math.abs(rows[i].yc - w.yc) < medH * 0.6) { r = rows[i]; break; }
+    if (!r) { r = { yc: w.yc, ws: [] }; rows.push(r); }
+    r.ws.push(w); r.yc = r.ws.reduce((s, x) => s + x.yc, 0) / r.ws.length;
+  }
+  const mids = [];
+  for (const r of rows) {
+    r.ws.sort((a, b) => a.x0 - b.x0);
+    let best = 0, mid = null;
+    for (let i = 0; i < r.ws.length - 1; i++) { const gap = r.ws[i + 1].x0 - r.ws[i].x1; if (gap > best) { best = gap; mid = (r.ws[i].x1 + r.ws[i + 1].x0) / 2; } }
+    r.gap = best; r.mid = mid;
+    if (best > medH * 1.6) mids.push(mid);
+  }
+  const boundary = mids.length >= 2 ? median(mids) : null;
+  const pairs = [];
+  for (const r of rows) {
+    const ws = r.ws; let L = [], R = [];
+    const si = ws.findIndex((w, i) => i > 0 && i < ws.length - 1 && SEP_TOKENS.has(w.t));
+    if (si > 0) { L = ws.slice(0, si); R = ws.slice(si + 1); }
+    else if (r.gap > medH * 1.6 && (!boundary || Math.abs(r.mid - boundary) < medH * 6)) { L = ws.filter(w => w.x1 <= r.mid); R = ws.filter(w => w.x0 >= r.mid); }
+    else if (boundary) { L = ws.filter(w => (w.x0 + w.x1) / 2 < boundary); R = ws.filter(w => (w.x0 + w.x1) / 2 >= boundary); }
+    else if (ws.length === 2) { L = [ws[0]]; R = [ws[1]]; }
+    else L = ws;
+    const a = tidy(L.map(w => w.t).join(' ')), b = tidy(R.map(w => w.t).join(' '));
+    if (!a && !b) continue;
+    if (/^\d+$/.test(a + b)) continue;
+    pairs.push({ a, b });
+  }
+  return orient(pairs);
+}
+async function fileToCanvas(file, rot = 0) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    src = await new Promise((res, rej) => { const img = new Image(); const u = URL.createObjectURL(file); img.onload = () => { URL.revokeObjectURL(u); res(img); }; img.onerror = () => rej(new Error('Bild nicht lesbar')); img.src = u; });
+  }
+  const w0 = src.width, h0 = src.height, max = 2400;
+  const sc = Math.min(1, max / Math.max(w0, h0));
+  const w = Math.round(w0 * sc), hh = Math.round(h0 * sc);
+  const c = document.createElement('canvas');
+  const turned = rot % 180 !== 0;
+  c.width = turned ? hh : w; c.height = turned ? w : hh;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(rot * Math.PI / 180);
+  ctx.filter = 'grayscale(1) contrast(1.15)';
+  ctx.drawImage(src, -w / 2, -hh / 2, w, hh);
+  if (src.close) src.close();
+  return c;
+}
+
+/* ---------------- Ansichten ---------------- */
+const Views = {};
+
+Views.profiles = () => {
+  const node = h('div');
+  node.append(h('p', { class: 'center', style: 'font-size:1.3rem;font-weight:700;margin-top:18px' }, data.profiles.length ? 'Wer lernt heute?' : 'Willkommen! 👋'));
+  if (!data.profiles.length) node.append(h('p', { class: 'center mu' }, 'Lege zuerst ein Profil an. Nur ein Vorname oder Spitzname – sonst nichts.'));
+  for (const p of data.profiles) {
+    node.append(h('div', { class: 'card row' },
+      h('button', { class: 'unit btn grow', style: 'border:0;padding:0;background:none;min-height:56px', type: 'button', onclick: () => {
+        data.active = p.id; save(); resetNav('dash');
+      } }, h('span', { class: 'av' }, p.avatar), h('span', { class: 'grow' }, h('span', { class: 'nm' }, p.name), h('br'),
+        h('span', { class: 'mu small' }, `${plural(p.units.length, 'Einheit', 'Einheiten')} · ${totalStars(p)} ★`))),
+      h('button', { class: 'hbtn', style: 'background:var(--tq-l);color:var(--tx)', type: 'button', 'aria-label': `${p.name} bearbeiten`, onclick: () => go('profileEdit', { id: p.id }) }, '✏️')));
+  }
+  if (data.profiles.length < LIMITS.profiles) node.append(h('button', { class: 'btn big primary wide', type: 'button', style: 'margin-top:12px', onclick: () => go('profileEdit', {}) }, '➕ Neues Profil'));
+  if (!storageOk) node.append(h('p', { class: 'note' }, '⚠️ Dieser Browser erlaubt hier kein Speichern. Die App funktioniert, aber alles ist nach dem Schließen weg.'));
+  node.append(h('div', { class: 'foot', style: 'grid-template-columns:1fr 1fr' },
+    h('button', { class: 'btn', type: 'button', onclick: () => go('guide') }, h('span', {}, '📖'), 'Anleitung'),
+    h('button', { class: 'btn', type: 'button', onclick: () => go('info') }, h('span', {}, 'ℹ️'), 'Info')));
+  return { title: 'Vokabeltrainer', node };
+};
+
+Views.profileEdit = ({ id }) => {
+  const p = id ? data.profiles.find(x => x.id === id) : null;
+  let avatar = p ? p.avatar : rnd(AVATARS);
+  const inp = h('input', { type: 'text', value: p ? p.name : '', maxlength: LIMITS.pname, autocomplete: 'off', placeholder: 'z. B. Lena', id: 'pname' });
+  const avs = h('div', { class: 'avs', role: 'group', 'aria-label': 'Bild wählen' });
+  for (const a of AVATARS) avs.append(h('button', { type: 'button', 'aria-pressed': String(a === avatar), onclick: (e) => {
+    avatar = a; avs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); e.currentTarget.setAttribute('aria-pressed', 'true');
+  } }, a));
+  const saveIt = () => {
+    const name = cleanStr(inp.value, LIMITS.pname);
+    if (!name) { toast('Bitte einen Namen eingeben.'); inp.focus(); return; }
+    if (p) { p.name = name; p.avatar = avatar; save(); back(); }
+    else {
+      const np = { id: uid(), name, avatar, settings: cleanSettings({}), units: [] };
+      data.profiles.push(np); data.active = np.id; save(); resetNav('dash');
+    }
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveIt(); });
+  const node = h('div', {},
+    h('label', { class: 'fld', for: 'pname' }, 'Vorname oder Spitzname'), inp,
+    h('p', { class: 'mu small' }, 'Bitte keinen Nachnamen verwenden.'),
+    h('label', { class: 'fld' }, 'Bild'), avs,
+    h('button', { class: 'btn big primary wide', type: 'button', style: 'margin-top:18px', onclick: saveIt }, p ? 'Speichern' : 'Profil anlegen'));
+  if (p) node.append(h('button', { class: 'btn danger wide', type: 'button', style: 'margin-top:28px', onclick: async () => {
+    if (!await confirmBox(`Profil „${p.name}“ mit allen ${plural(p.units.length, 'Einheit', 'Einheiten')} löschen? Das kann nicht rückgängig gemacht werden.`, 'Löschen', true)) return;
+    data.profiles = data.profiles.filter(x => x.id !== p.id);
+    if (data.active === p.id) data.active = data.profiles[0]?.id || null;
+    save(); resetNav(data.active ? 'dash' : 'profiles');
+  } }, '🗑 Profil löschen'));
+  return { title: p ? 'Profil bearbeiten' : 'Neues Profil', node, focus: p ? null : inp };
+};
+
+Views.dash = () => {
+  const p = profile();
+  const node = h('div');
+  const allWrong = p.units.reduce((s, u) => s + u.words.filter(problem).length, 0);
+  node.append(h('div', { class: 'row', style: 'justify-content:space-between;margin:4px 0 8px' },
+    h('div', { style: 'font-size:1.3rem;font-weight:700' }, `Hallo ${p.name}! ${p.avatar}`),
+    h('div', { class: 'stars', title: 'Gesammelte Sterne' }, `${totalStars(p)} ★`)));
+  node.append(h('div', { class: 'grid2' },
+    h('button', { class: 'btn big primary', type: 'button', onclick: () => go('unitEdit', {}) }, '➕ Neue Einheit'),
+    h('button', { class: 'btn big accent', type: 'button', onclick: () => go('scan', {}) }, '📷 Scannen')));
+  if (allWrong > 0 && p.units.length > 1) node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:10px', onclick: () => launch({ mode: 'write', unitIds: p.units.map(u => u.id), onlyWrong: true }) }, `🔁 Alle Fehler üben (${allWrong})`));
+  node.append(h('h2', {}, 'Meine Einheiten'));
+  if (!p.units.length) node.append(h('div', { class: 'card empty' }, h('div', { class: 'em' }, '📚'), h('p', {}, 'Noch keine Einheit.'), h('p', { class: 'small' }, 'Tippe auf „Neue Einheit“ oder fotografiere deine Vokabeln mit „Scannen“.')));
+  const units = [...p.units].sort((a, b) => b.created - a.created);
+  for (const u of units) {
+    const pr = unitProgress(u);
+    node.append(h('button', { class: 'card unit', type: 'button', onclick: () => go('unit', { id: u.id }) },
+      h('div', { class: 'grow' }, h('div', { class: 'nm' }, u.name),
+        h('div', { class: 'mu small' }, `${plural(u.words.length, 'Wort', 'Wörter')} · ${pr} % gelernt`),
+        h('div', { class: 'bar' }, h('i', { style: `width:${pr}%` }))),
+      starsEl(u.best)));
+  }
+  node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:12px', onclick: importUnit }, '📥 Einheit aus Datei importieren'));
+  node.append(h('div', { class: 'foot' },
+    h('button', { class: 'btn', type: 'button', onclick: () => go('settings') }, h('span', {}, '⚙️'), 'Einstellungen'),
+    h('button', { class: 'btn', type: 'button', onclick: () => go('guide') }, h('span', {}, '📖'), 'Anleitung'),
+    h('button', { class: 'btn', type: 'button', onclick: () => go('info') }, h('span', {}, 'ℹ️'), 'Info')));
+  if (!storageOk) node.append(h('p', { class: 'note' }, '⚠️ Speichern ist hier nicht möglich (Testumgebung). Daten gehen beim Schließen verloren.'));
+  const chip = h('button', { class: 'hbtn chip', type: 'button', 'aria-label': 'Profil wechseln', title: 'Profil wechseln', onclick: () => go('profiles') }, p.avatar, h('span', { class: 'small' }, '⇄'));
+  return { title: 'Vokabeltrainer', node, headerRight: chip };
+};
+
+async function importUnit() {
+  const file = await pickFile('.json,application/json');
+  if (!file) return;
+  try {
+    const obj = await readJsonFile(file);
+    if (obj && obj.app === 'vokabeltrainer' && obj.type === 'backup') { toast('Das ist eine Datensicherung – bitte unter Info → Datensicherung einspielen.'); return; }
+    if (!obj || obj.app !== 'vokabeltrainer' || obj.type !== 'unit') throw new Error('Keine Vokabeltrainer-Einheit');
+    const u = cleanUnit({ ...obj.unit, id: undefined, best: 0 });
+    if (!u || !u.words.length) throw new Error('Einheit ist leer oder ungültig');
+    for (const w of u.words) { w.id = uid(); w.right = w.wrong = w.streak = w.seen = 0; }
+    u.id = uid(); u.created = Date.now();
+    const p = profile();
+    if (p.units.length >= LIMITS.units) throw new Error('Zu viele Einheiten');
+    p.units.push(u); save();
+    toast(`„${u.name}“ importiert (${plural(u.words.length, 'Wort', 'Wörter')})`);
+    go('unit', { id: u.id });
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+Views.unit = ({ id }) => {
+  const u = getUnit(id);
+  if (!u) return { title: 'Einheit', node: h('p', {}, 'Einheit nicht gefunden.') };
+  const p = profile(); const st = p.settings;
+  const node = h('div');
+  const pr = unitProgress(u);
+  const nWrong = u.words.filter(problem).length;
+  node.append(h('div', { class: 'card' },
+    h('div', { class: 'row', style: 'justify-content:space-between' },
+      h('div', {}, h('b', {}, plural(u.words.length, 'Wort', 'Wörter')), h('span', { class: 'mu' }, ` · ${pr} % gelernt`)), starsEl(u.best)),
+    h('div', { class: 'bar' }, h('i', { style: `width:${pr}%` }))));
+  if (!u.words.length) {
+    node.append(h('div', { class: 'card empty' }, h('div', { class: 'em' }, '✏️'), h('p', {}, 'Noch keine Wörter in dieser Einheit.')),
+      h('div', { class: 'grid2' },
+        h('button', { class: 'btn big primary', type: 'button', onclick: () => go('unitEdit', { id: u.id }) }, '✏️ Wörter eintippen'),
+        h('button', { class: 'btn big accent', type: 'button', onclick: () => go('scan', { unitId: u.id }) }, '📷 Scannen')));
+  } else {
+    node.append(h('h3', {}, 'Richtung'));
+    node.append(seg([['toA', `${LANGS[u.langB].short} → ${LANGS[u.langA].short}`], ['toB', `${LANGS[u.langA].short} → ${LANGS[u.langB].short}`], ['mix', 'Gemischt']],
+      st.dir, v => { st.dir = v; save(); }, 'Abfragerichtung'));
+    const mb = (mode, ic, label) => h('button', { class: 'btn', type: 'button', onclick: () => launch({ mode, unitIds: [u.id] }) }, h('span', { class: 'ic' }, ic), label);
+    node.append(h('div', { class: 'modes' }, mb('learn', '🃏', 'Lernen'), mb('write', '✏️', 'Schreiben'), mb('mc', '🔤', 'Auswahl'), mb('test', '📝', 'Test')));
+    if (nWrong) node.append(h('button', { class: 'btn wide accent', type: 'button', onclick: () => launch({ mode: 'write', unitIds: [u.id], onlyWrong: true }) }, `🔁 Nur Fehler üben (${nWrong})`));
+    const tb = h('tbody');
+    for (const w of u.words) {
+      const cls = known(w) ? 'ok' : problem(w) ? 'bad' : (w.right + w.wrong ? 'mid' : '');
+      tb.append(h('tr', {}, h('td', { class: 'st' }, h('span', { class: 'dot ' + cls })), h('td', {}, w.a), h('td', {}, w.b)));
+    }
+    node.append(h('h2', {}, 'Wörter'), h('div', { class: 'card', style: 'padding:6px 10px' },
+      h('table', { class: 'wl' }, h('thead', {}, h('tr', {}, h('td'), h('td', { class: 'mu small' }, LANGS[u.langA].name), h('td', { class: 'mu small' }, LANGS[u.langB].name))), tb),
+      h('div', { class: 'legend' }, h('span', {}, h('span', { class: 'dot ok' }), 'gelernt'), h('span', {}, h('span', { class: 'dot mid' }), 'unsicher'), h('span', {}, h('span', { class: 'dot bad' }), 'Fehler'), h('span', {}, h('span', { class: 'dot' }), 'neu'))));
+  }
+  node.append(h('h2', {}, 'Einheit verwalten'), h('div', { class: 'grid2' },
+    h('button', { class: 'btn', type: 'button', onclick: () => go('unitEdit', { id: u.id }) }, '✏️ Bearbeiten'),
+    h('button', { class: 'btn', type: 'button', onclick: () => go('scan', { unitId: u.id }) }, '📷 Wörter scannen'),
+    h('button', { class: 'btn', type: 'button', disabled: !u.words.length, onclick: () => deliverFile(safeFileName(u.name) + '.vokabeln.json',
+      { app: 'vokabeltrainer', type: 'unit', v: 1, unit: { name: u.name, langA: u.langA, langB: u.langB, words: u.words.map(w => ({ a: w.a, b: w.b })) } }) }, '🔗 Teilen'),
+    h('button', { class: 'btn', type: 'button', disabled: p.units.length < 2, onclick: () => go('merge', { id: u.id }) }, '🔀 Zusammenführen'),
+    h('button', { class: 'btn', type: 'button', disabled: !u.words.length, onclick: async () => {
+      if (!await confirmBox('Fortschritt und Sterne dieser Einheit zurücksetzen?', 'Zurücksetzen')) return;
+      u.best = 0; u.words.forEach(w => { w.right = w.wrong = w.streak = w.seen = 0; }); save(); render();
+    } }, '↺ Fortschritt löschen'),
+    h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+      if (!await confirmBox(`Einheit „${u.name}“ wirklich löschen?`, 'Löschen', true)) return;
+      p.units = p.units.filter(x => x.id !== u.id); save(); back();
+    } }, '🗑 Löschen')));
+  return { title: u.name, node };
+};
+
+Views.unitEdit = (params) => {
+  const p = profile();
+  const u = params.id ? getUnit(params.id) : null;
+  if (!params.rows) {
+    params.rows = u ? u.words.map(w => ({ id: w.id, a: w.a, b: w.b })) : [];
+    if (!u || !params.rows.length) params.rows.push({ a: '', b: '' }, { a: '', b: '' }, { a: '', b: '' });
+    params.target = u ? u.id : 'new';
+    params.name = u ? u.name : '';
+  }
+  const rows = params.rows;
+  const langA = u ? u.langA : 'en', langB = u ? u.langB : 'de';
+  const node = h('div');
+  // Ziel / Name
+  const nameInp = h('input', { type: 'text', value: params.name, maxlength: LIMITS.name, placeholder: 'z. B. Unit 3 – Animals', autocomplete: 'off', id: 'uname', oninput: (e) => { params.name = e.target.value; } });
+  if (params.fromScan && p.units.length) {
+    const sel = h('select', { id: 'utarget', onchange: (e) => { params.target = e.target.value; nameWrap.hidden = params.target !== 'new'; } },
+      h('option', { value: 'new' }, '➕ Neue Einheit'), ...p.units.map(x => h('option', { value: x.id }, x.name)));
+    sel.value = params.target || 'new';
+    node.append(h('label', { class: 'fld', for: 'utarget' }, 'Speichern in'), sel);
+  }
+  const nameWrap = h('div', {}, h('label', { class: 'fld', for: 'uname' }, 'Name der Einheit'), nameInp);
+  if (u && !params.fromScan) nameWrap.hidden = false;
+  else nameWrap.hidden = params.target !== 'new';
+  node.append(nameWrap);
+  if (params.fromScan) node.append(h('p', { class: 'note' }, '🔍 Bitte prüfen und korrigieren: Die Texterkennung macht Fehler. Gelbe Zeilen sind unvollständig.'));
+  // Zeilen
+  const list = h('div');
+  const mkRow = (r) => {
+    const row = h('div', { class: 'ed-row' + ((r.a || r.b) && !(r.a && r.b) ? ' warn' : '') });
+    const upd = () => row.classList.toggle('warn', !!((r.a.trim() || r.b.trim()) && !(r.a.trim() && r.b.trim())));
+    const ia = h('input', { type: 'text', value: r.a, maxlength: LIMITS.word, 'aria-label': LANGS[langA].name, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: (e) => { r.a = e.target.value; upd(); } });
+    const ib = h('input', { type: 'text', value: r.b, maxlength: LIMITS.word, 'aria-label': LANGS[langB].name, autocomplete: 'off', spellcheck: 'false', oninput: (e) => { r.b = e.target.value; upd(); } });
+    ib.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nr = { a: '', b: '' }; rows.splice(rows.indexOf(r) + 1, 0, nr); const el = mkRow(nr); row.after(el); el.querySelector('input').focus(); } });
+    ia.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ib.focus(); } });
+    row.append(ia, ib, h('button', { class: 'x', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { rows.splice(rows.indexOf(r), 1); row.remove(); } }, '✕'));
+    return row;
+  };
+  const drawRows = () => { list.replaceChildren(...rows.map(mkRow)); };
+  drawRows();
+  node.append(h('div', { class: 'row', style: 'justify-content:space-between;margin-top:14px' }, h('h3', { style: 'margin:0' }, 'Wörter'),
+    h('button', { class: 'btn', type: 'button', style: 'min-height:44px', onclick: () => { rows.forEach(r => { [r.a, r.b] = [r.b, r.a]; }); drawRows(); toast('Spalten getauscht'); } }, '⇄ Spalten tauschen')));
+  node.append(h('div', { class: 'ed-head' }, h('span', {}, LANGS[langA].name), h('span', {}, LANGS[langB].name), h('span')), list);
+  node.append(h('button', { class: 'btn wide', type: 'button', onclick: () => { const r = { a: '', b: '' }; rows.push(r); const el = mkRow(r); list.append(el); el.querySelector('input').focus(); } }, '➕ Wort hinzufügen'));
+  // Liste einfügen
+  const ta = h('textarea', { placeholder: 'dog - Hund\nto run - laufen\nthe house = das Haus', spellcheck: 'false', id: 'paste', value: params.raw || '' });
+  node.append(h('details', { style: 'margin-top:14px' }, h('summary', {}, params.raw ? '📄 Erkannter Text' : '📋 Liste einfügen'),
+    h('p', { class: 'mu small' }, 'Eine Zeile pro Wort. Trennen mit „-“, „=“, „;“, Tab oder zwei Leerzeichen.'), ta,
+    h('button', { class: 'btn wide', type: 'button', style: 'margin-top:8px', onclick: () => {
+      const add = pairsFromText(ta.value);
+      if (!add.length) { toast('Keine Wörter erkannt.'); return; }
+      for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].a.trim() && !rows[i].b.trim()) rows.splice(i, 1);
+      rows.push(...add); ta.value = ''; drawRows(); toast(`${plural(add.length, 'Zeile', 'Zeilen')} übernommen`);
+    } }, 'Übernehmen')));
+  const saveIt = async () => {
+    const full = [], partial = [];
+    for (const r of rows) { const a = cleanStr(r.a, LIMITS.word), b = cleanStr(r.b, LIMITS.word); if (a && b) full.push({ id: r.id, a, b }); else if (a || b) partial.push(r); }
+    let target = params.target === 'new' ? null : getUnit(params.target);
+    const name = cleanStr(params.name, LIMITS.name);
+    if (!target && !name) { toast('Bitte einen Namen für die Einheit eingeben.'); nameInp.focus(); return; }
+    if (!full.length) { toast('Bitte mindestens ein vollständiges Wortpaar eingeben.'); return; }
+    if (partial.length && !await confirmBox(`${plural(partial.length, 'Zeile ist', 'Zeilen sind')} unvollständig und ${partial.length === 1 ? 'wird' : 'werden'} nicht gespeichert. Trotzdem speichern?`, 'Speichern')) return;
+    if (!target) {
+      if (p.units.length >= LIMITS.units) { toast('Zu viele Einheiten.'); return; }
+      target = { id: uid(), name, langA, langB, created: Date.now(), best: 0, words: [] };
+      p.units.push(target);
+    } else if (u && target === u && name) target.name = name;
+    if (u && target === u && !params.fromScan) {
+      const old = new Map(u.words.map(w => [w.id, w]));
+      u.words = full.slice(0, LIMITS.words).map(r => { const o = r.id && old.get(r.id); return o ? Object.assign(o, { a: r.a, b: r.b }) : { id: uid(), a: r.a, b: r.b, right: 0, wrong: 0, streak: 0, seen: 0 }; });
+    } else {
+      const have = new Set(target.words.map(w => fold(w.a, false) + '|' + fold(w.b, false)));
+      let added = 0;
+      for (const r of full) {
+        if (target.words.length >= LIMITS.words) break;
+        const k = fold(r.a, false) + '|' + fold(r.b, false);
+        if (have.has(k)) continue;
+        have.add(k); added++;
+        target.words.push({ id: uid(), a: r.a, b: r.b, right: 0, wrong: 0, streak: 0, seen: 0 });
+      }
+      if (params.fromScan || u) toast(`${plural(added, 'Wort', 'Wörter')} gespeichert`);
+    }
+    save(true);
+    const prev = nav.stack[nav.stack.length - 2];
+    if (prev && prev.view === 'unit' && prev.params.id === target.id) back();
+    else replaceView('unit', { id: target.id });
+  };
+  node.append(h('div', { class: 'sticky-bot' }, h('div', {}, h('button', { class: 'btn big primary', type: 'button', onclick: saveIt }, '💾 Speichern'))));
+  return { title: u ? 'Einheit bearbeiten' : (params.fromScan ? 'Scan prüfen' : 'Neue Einheit'), node, focus: (!u && !params.fromScan) ? nameInp : null };
+};
+
+Views.merge = ({ id }) => {
+  const u = getUnit(id); const p = profile();
+  if (!u) return { title: 'Zusammenführen', node: h('p', {}, 'Einheit nicht gefunden.') };
+  const node = h('div', {}, h('p', {}, `Wähle eine Einheit. Ihre Wörter werden zu „${u.name}“ hinzugefügt (doppelte werden übersprungen).`));
+  let del = false;
+  const chk = h('input', { type: 'checkbox', id: 'mdel', style: 'width:24px;height:24px', onchange: (e) => { del = e.target.checked; } });
+  node.append(h('label', { class: 'row', style: 'margin:12px 0;min-height:44px', for: 'mdel' }, chk, 'Andere Einheit danach löschen'));
+  for (const o of p.units.filter(x => x.id !== u.id)) {
+    node.append(h('button', { class: 'card unit', type: 'button', onclick: async () => {
+      if (!await confirmBox(`„${o.name}“ in „${u.name}“ übernehmen${del ? ' und danach löschen' : ''}?`, 'Zusammenführen', del)) return;
+      const have = new Set(u.words.map(w => fold(w.a, false) + '|' + fold(w.b, false)));
+      let n = 0;
+      for (const w of o.words) {
+        const k = fold(w.a, false) + '|' + fold(w.b, false);
+        if (have.has(k) || u.words.length >= LIMITS.words) continue;
+        have.add(k); n++; u.words.push({ ...w, id: uid() });
+      }
+      if (del) p.units = p.units.filter(x => x.id !== o.id);
+      save(); toast(`${plural(n, 'Wort', 'Wörter')} übernommen`); back();
+    } }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, o.name), h('div', { class: 'mu small' }, plural(o.words.length, 'Wort', 'Wörter')))));
+  }
+  return { title: 'Zusammenführen', node };
+};
+
+Views.practice = () => {
+  if (!S) return { title: 'Üben', node: h('p', {}, 'Keine Übung aktiv.') };
+  const node = h('div');
+  const sess = S;
+  const draw = () => {
+    if (sess !== S) return;
+    if (sess.pos >= sess.items.length) { finish(); return; }
+    const item = sess.items[sess.pos];
+    const Q = q(item);
+    const done = sess.first.size;
+    node.replaceChildren(h('div', { class: 'prog' }, h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * done / sess.total)}%` })), h('span', { class: 'mu small' }, `${Math.min(done + 1, sess.total)} / ${sess.total}`)));
+    const repeat = sess.first.has(item.w.id);
+    const card = h('div', { class: 'qcard' },
+      h('div', { class: 'lang' }, `${LANGS[Q.pLang].name}${repeat ? ' · Wiederholung' : ''}`),
+      h('div', { class: 'word' }, Q.prompt),
+      speakBtn(Q.prompt, Q.pLang));
+    if (sess.mode === 'learn') drawLearn(item, Q, card);
+    else if (sess.mode === 'mc') drawMC(item, Q, card);
+    else drawWrite(item, Q, card);
+  };
+  const next = () => { sess.pos++; draw(); };
+  const drawLearn = (item, Q, card) => {
+    const flip = h('button', { class: 'qcard', type: 'button', 'aria-label': 'Karte umdrehen', onclick: () => show() },
+      h('div', { class: 'lang' }, LANGS[Q.pLang].name), h('div', { class: 'word' }, Q.prompt), h('div', { class: 'hint' }, '👆 Tippen zum Umdrehen'));
+    node.append(flip);
+    const show = () => {
+      const c = h('div', { class: 'qcard' }, h('div', { class: 'lang' }, LANGS[Q.pLang].name), h('div', { class: 'word' }, Q.prompt), speakBtn(Q.prompt, Q.pLang),
+        h('div', { class: 'lang', style: 'margin-top:8px' }, LANGS[Q.aLang].name), h('div', { class: 'ans' }, Q.answer), speakBtn(Q.answer, Q.aLang));
+      flip.replaceWith(c);
+      const b1 = h('button', { class: 'btn big', type: 'button', onclick: () => { record(item, false); next(); } }, '👎 Noch nicht');
+      const b2 = h('button', { class: 'btn big primary', type: 'button', onclick: () => { record(item, true); next(); } }, '👍 Gewusst');
+      node.append(h('div', { class: 'grid2' }, b1, b2));
+      b2.focus();
+    };
+    flip.focus();
+  };
+  const drawWrite = (item, Q, card) => {
+    node.append(card);
+    const inp = h('input', { type: 'text', class: 'answer', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done',
+      'aria-label': `Antwort auf ${LANGS[Q.aLang].name}`, placeholder: `auf ${LANGS[Q.aLang].name} …` });
+    const isTest = sess.mode === 'test';
+    let answered = false; let timerBar = null;
+    const submit = () => {
+      if (answered) return;
+      const given = cleanStr(inp.value, LIMITS.word);
+      if (!given && !isTest) { inp.focus(); return; }
+      answered = true;
+      runCleanups();
+      const r = checkAnswer(given, Q.answer, sess.st);
+      record(item, r.ok, given);
+      if (isTest) { next(); return; }
+      inp.disabled = true;
+      card.classList.add(r.ok ? 'ok' : 'bad');
+      const fb = r.ok
+        ? h('div', { class: 'fb ok' }, rnd(PRAISE), !r.exact ? h('span', { class: 'sol' }, `Genau geschrieben: ${Q.answer}`) : null)
+        : h('div', { class: 'fb bad' }, rnd(COMFORT), h('span', { class: 'sol' }, Q.answer), speakBtn(Q.answer, Q.aLang));
+      const nb = h('button', { class: 'btn big primary wide', type: 'button', onclick: next }, 'Weiter ➜');
+      btn.replaceWith(h('div', {}, fb, nb));
+      nb.focus();
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    const btn = h('button', { class: 'btn big primary wide', type: 'button', style: 'margin-top:10px', onclick: submit }, isTest ? 'Weiter ➜' : 'Prüfen ✓');
+    if (isTest && sess.st.time > 0) {
+      timerBar = h('i');
+      node.append(h('div', { class: 'timer', 'aria-hidden': 'true' }, timerBar));
+      const t0 = performance.now(), dur = sess.st.time * 1000;
+      let raf = 0;
+      const tick = () => { const left = Math.max(0, 1 - (performance.now() - t0) / dur); timerBar.style.width = (left * 100) + '%'; if (left <= 0) { submit(); return; } raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+      onCleanup(() => cancelAnimationFrame(raf));
+    }
+    node.append(inp, btn);
+    setTimeout(() => inp.focus(), 30);
+  };
+  const drawMC = (item, Q, card) => {
+    node.append(card);
+    const grid = h('div', { class: 'mc' });
+    const opts = mcOptions(item);
+    const correct = displayVariant(Q.answer);
+    let answered = false;
+    for (const o of opts) {
+      const b = h('button', { class: 'btn', type: 'button', onclick: () => {
+        if (answered) return; answered = true;
+        const ok = o === correct;
+        record(item, ok, o);
+        grid.querySelectorAll('button').forEach(x => { x.disabled = x !== b && x.textContent !== correct; if (x.textContent === correct) x.classList.add('ok'); });
+        if (!ok) b.classList.add('bad');
+        card.classList.add(ok ? 'ok' : 'bad');
+        if (ok) { node.append(h('div', { class: 'fb ok' }, rnd(PRAISE))); const t = setTimeout(next, 900); onCleanup(() => clearTimeout(t)); }
+        else { const nb = h('button', { class: 'btn big primary wide', type: 'button', style: 'margin-top:12px', onclick: next }, 'Weiter ➜'); node.append(h('div', { class: 'fb bad' }, 'Richtig ist:', h('span', { class: 'sol' }, Q.answer), speakBtn(Q.answer, Q.aLang)), nb); nb.focus(); }
+      } }, o);
+      grid.append(b);
+    }
+    node.append(grid);
+  };
+  const finish = () => {
+    const ok = [...sess.first.values()].filter(Boolean).length;
+    const pct = sess.total ? Math.round(100 * ok / sess.total) : 0;
+    const stars = pct >= 90 ? 3 : pct >= 75 ? 2 : pct >= 50 ? 1 : 0;
+    let newBest = false;
+    if (sess.mode === 'test' && sess.unitIds.length === 1 && !sess.onlyWrong && !sess.wids) {
+      const u = getUnit(sess.unitIds[0]);
+      if (u && stars > u.best) { u.best = stars; newBest = true; save(); }
+    }
+    const wrongIds = [...sess.first.entries()].filter(([, v]) => !v).map(([k]) => k);
+    sess.result = { ok, pct, stars, newBest, wrongIds };
+    replaceView('result', {});
+  };
+  draw();
+  return { title: practiceTitle(sess.mode), node };
+};
+
+Views.result = () => {
+  if (!S || !S.result) return { title: 'Ergebnis', node: h('p', {}, 'Kein Ergebnis.') };
+  const sess = S, r = sess.result;
+  const node = h('div', { class: 'center' });
+  if (sess.mode === 'test') {
+    const big = h('div', { class: 'big-stars', 'aria-label': `${r.stars} von 3 Sternen` });
+    for (let i = 0; i < 3; i++) big.append(h('span', { class: i < r.stars ? '' : 'off' }, '★'));
+    node.append(big, h('div', { class: 'score' }, `${r.pct} %`));
+  } else node.append(h('div', { style: 'font-size:3rem' }, r.pct >= 75 ? '🎉' : r.pct >= 50 ? '👍' : '💪'));
+  node.append(h('p', { style: 'font-size:1.15rem;font-weight:600' }, `${r.ok} von ${sess.total} beim ersten Versuch richtig`));
+  node.append(h('p', { class: 'mu' }, r.pct === 100 ? 'Alles richtig – großartig!' : r.pct >= 75 ? 'Sehr gut gemacht!' : r.pct >= 50 ? 'Gut! Mit etwas Übung klappt der Rest auch.' : 'Weiter üben – du schaffst das!'));
+  if (r.newBest) node.append(h('p', { class: 'note' }, '⭐ Neuer Rekord für diese Einheit!'));
+  if (r.wrongIds.length) {
+    const tb = h('tbody');
+    const all = new Map(sess.items.map(it => [it.w.id, it]));
+    for (const id of r.wrongIds) {
+      const it = all.get(id); if (!it) continue; const Q = q(it);
+      const given = sess.given.get(id);
+      tb.append(h('tr', {}, h('td', {}, Q.prompt), h('td', {}, h('b', {}, Q.answer), given && sess.mode !== 'learn' ? h('div', { class: 'mu small' }, `deine Antwort: ${given}`) : null)));
+    }
+    node.append(h('h2', { style: 'text-align:left' }, 'Das üben wir nochmal'), h('div', { class: 'card', style: 'text-align:left;padding:6px 10px' }, h('table', { class: 'wl' }, tb)));
+  }
+  const btns = h('div', { class: 'stack', style: 'margin-top:16px' });
+  if (r.wrongIds.length) btns.append(h('button', { class: 'btn big accent wide', type: 'button', onclick: () => launch({ mode: sess.mode === 'test' ? 'write' : sess.mode, unitIds: sess.unitIds, wids: r.wrongIds }, true) }, '🔁 Fehler üben'));
+  btns.append(h('button', { class: 'btn big wide', type: 'button', onclick: () => launch({ mode: sess.mode, unitIds: sess.unitIds, onlyWrong: sess.onlyWrong, wids: sess.wids }, true) }, '↻ Nochmal'));
+  btns.append(h('button', { class: 'btn big primary wide', type: 'button', onclick: back }, 'Fertig ✓'));
+  node.append(btns);
+  return { title: 'Ergebnis', node };
+};
+
+Views.scan = ({ unitId }) => {
+  const node = h('div');
+  node.append(h('p', {}, 'Fotografiere die Vokabelliste aus dem Buch oder Heft – am besten gerade, hell und nur die Liste.'),
+    h('p', { class: 'mu small' }, '🔒 Das Foto bleibt auf diesem Gerät. Die Texterkennung läuft direkt hier.'));
+  if (!OCR.possible() || OCR.failed) {
+    node.append(h('div', { class: 'note' }, 'Die Texterkennung ist hier nicht verfügbar. In der installierten App bzw. auf der Webseite funktioniert sie. Du kannst die Wörter auch eintippen oder als Liste einfügen.'),
+      h('button', { class: 'btn big primary wide', type: 'button', onclick: () => replaceView('unitEdit', unitId ? { id: unitId } : {}) }, '✏️ Wörter eintippen'));
+    return { title: 'Scannen', node };
+  }
+  if (!window.Tesseract) OCR.loadLib().catch(() => { OCR.failed = true; if (nav.stack[nav.stack.length - 1].view === 'scan') render(); });
+  let file = null, rot = 0, canvas = null, busy = false;
+  const area = h('div');
+  const status = h('p', { class: 'center', role: 'status' });
+  const bar = h('i', { style: 'width:0%' });
+  const progress = h('div', { class: 'bar', hidden: true }, bar);
+  const pick = async (cap) => {
+    const f = await pickFile('image/*', cap);
+    if (!f) return;
+    if (!/^image\//.test(f.type) && f.type) { toast('Bitte ein Bild wählen.'); return; }
+    file = f; rot = 0; await showPreview();
+  };
+  const showPreview = async () => {
+    try { canvas = await fileToCanvas(file, rot); } catch (e) { toast('⚠️ Bild konnte nicht gelesen werden.'); return; }
+    const img = h('img', { class: 'preview', alt: 'Vorschau des Fotos', src: canvas.toDataURL('image/jpeg', 0.7) });
+    area.replaceChildren(img, h('div', { class: 'grid2' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { rot = (rot + 90) % 360; showPreview(); } }, '↻ Drehen'),
+      h('button', { class: 'btn primary', type: 'button', onclick: run }, '🔍 Text erkennen')), progress, status);
+  };
+  const run = async () => {
+    if (busy || !canvas) return; busy = true;
+    area.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    progress.hidden = false; status.textContent = 'Texterkennung wird geladen …';
+    try {
+      const res = await OCR.recognize(canvas, (m) => {
+        const pct = Math.round((m.progress || 0) * 100);
+        if (m.status === 'recognizing text') { status.textContent = `Erkenne Text … ${pct} %`; bar.style.width = pct + '%'; }
+        else if (/load|initiali/i.test(m.status || '')) { status.textContent = 'Texterkennung wird vorbereitet …'; bar.style.width = Math.round(pct * 0.2) + '%'; }
+      });
+      const pairs = pairsFromOcr(res);
+      const raw = String(res.text || '').split(/\r?\n/).map(l => cleanStr(l, 300)).filter(Boolean).join('\n');
+      busy = false;
+      if (!pairs.length) { status.textContent = 'Leider keinen Text gefunden. Versuche ein schärferes, helleres Foto.'; area.querySelectorAll('button').forEach(b => { b.disabled = false; }); return; }
+      replaceView('unitEdit', { rows: pairs.slice(0, LIMITS.words), fromScan: true, target: unitId && getUnit(unitId) ? unitId : 'new', name: '', raw: raw.slice(0, 20000) });
+    } catch (e) {
+      console.warn(e);
+      busy = false; OCR.worker = null;
+      status.textContent = 'Die Texterkennung konnte nicht gestartet werden. Bitte Internetverbindung für den ersten Start prüfen oder Wörter eintippen.';
+      area.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    }
+  };
+  node.append(h('div', { class: 'grid2', style: 'margin-top:12px' },
+    h('button', { class: 'btn big accent', type: 'button', onclick: () => pick(true) }, '📷 Foto'),
+    h('button', { class: 'btn big', type: 'button', onclick: () => pick(false) }, '🖼️ Bild wählen')), area);
+  node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:18px', onclick: () => replaceView('unitEdit', unitId ? { id: unitId } : {}) }, '✏️ Lieber eintippen'));
+  return { title: 'Scannen', node };
+};
+
+Views.settings = () => {
+  const p = profile(); const st = p.settings;
+  const set = (k) => (v) => { st[k] = v; save(); };
+  const node = h('div', {},
+    h('p', { class: 'mu' }, `Einstellungen für ${p.avatar} ${p.name}`),
+    h('div', { class: 'card' },
+      h('h3', { style: 'margin-top:0' }, 'Wörter pro Übung'),
+      seg([[0, 'Alle'], [10, '10'], [20, '20'], [30, '30']], st.count, set('count'), 'Wörter pro Übung'),
+      h('p', { class: 'mu small' }, 'Wörter mit Fehlern kommen immer zuerst dran.'),
+      h('h3', {}, 'Tippfehler erlauben'),
+      seg([[0, 'Streng'], [1, 'Normal'], [2, 'Großzügig']], st.tol, set('tol'), 'Tippfehler'),
+      h('p', { class: 'mu small' }, 'Normal: 1 Fehler ab 5 Buchstaben. Großzügig: 1 Fehler ab 4, 2 ab 8 Buchstaben. „ae/oe/ue/ss“ statt „ä/ö/ü/ß“ ist immer okay, ebenso „to“ und „the“ wegzulassen.'),
+      h('h3', {}, 'Groß-/Kleinschreibung beachten'),
+      seg([[false, 'Nein'], [true, 'Ja']], st.caseS, set('caseS'), 'Groß-/Kleinschreibung'),
+      h('h3', {}, 'Zeitlimit pro Wort im Test'),
+      seg([[0, 'Aus'], [10, '10 s'], [20, '20 s'], [30, '30 s']], st.time, set('time'), 'Zeitlimit'),
+      h('h3', {}, 'Antworten bei Multiple Choice'),
+      seg([[3, '3'], [4, '4'], [6, '6']], st.mc, set('mc'), 'Antworten')));
+  const ttsInfo = h('p', { class: 'mu small' });
+  const updTts = () => {
+    if (!TTS.supported) { ttsInfo.textContent = 'Dieser Browser unterstützt keine Sprachausgabe.'; return; }
+    ttsInfo.textContent = (TTS.hasLocal('en-GB') ? '✅ Eine Stimme am Gerät ist vorhanden.' : '⚠️ Keine Stimme am Gerät gefunden – dann kann das System eine Online-Stimme verwenden, die den Text an den Anbieter (z. B. Google, Apple, Microsoft) sendet.')
+      + ' Gilt für alle Profile.';
+  };
+  updTts(); setTimeout(updTts, 600);
+  node.append(h('div', { class: 'card' },
+    h('h3', { style: 'margin-top:0' }, '🔊 Sprachausgabe'),
+    seg([[false, 'Aus'], [true, 'An']], data.tts, (v) => { data.tts = v; save(); }, 'Sprachausgabe'),
+    ttsInfo,
+    TTS.supported ? h('button', { class: 'btn', type: 'button', onclick: () => { const o = data.tts; data.tts = true; TTS.speak('Hello! Nice to meet you.', 'en'); data.tts = o; } }, '▶ Stimme testen') : null));
+  if (OCR.possible()) {
+    const s = h('p', { class: 'mu small' }, 'Lädt die Texterkennung einmalig (ca. 8 MB), damit „Scannen“ auch ohne Internet funktioniert.');
+    node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '📷 Texterkennung offline'), s,
+      h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true; s.textContent = 'Wird geladen …';
+        try { await OCR.getWorker(); s.textContent = '✅ Texterkennung ist bereit und offline verfügbar.'; }
+        catch (err) { OCR.worker = null; s.textContent = '⚠️ Laden fehlgeschlagen. Bitte mit Internet erneut versuchen.'; b.disabled = false; }
+      } }, '⬇ Jetzt vorbereiten')));
+  }
+  return { title: 'Einstellungen', node };
+};
+
+Views.guide = () => {
+  const sec = (t, ...ps) => h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, t), ...ps.map(x => h('p', {}, x)));
+  const node = h('div', { class: 'info' });
+  const news = h('div', { class: 'card', style: 'border:3px solid var(--or)' }, h('h3', { style: 'margin-top:0' }, `✨ Neu in dieser Version (${VERSION})`));
+  const cur = NEWS.find(n => n.v === VERSION) || NEWS[0];
+  news.append(h('ul', {}, ...cur.items.map(i => h('li', {}, i))));
+  node.append(news,
+    sec('👤 Profile', 'Jedes Kind hat ein eigenes Profil mit eigenen Einheiten. Wechseln oben rechts über das Tier-Symbol.'),
+    sec('📚 Einheiten', 'Eine Einheit ist eine Wortliste, z. B. „Unit 3 – Animals“. Wörter eintippen, als Liste einfügen oder scannen. Mehrere Antworten mit „/“ oder „,“ trennen, z. B. „big / large“.'),
+    sec('📷 Scannen', 'Foto der Vokabelliste machen, eventuell drehen, „Text erkennen“ tippen. Danach unbedingt prüfen und korrigieren – gelbe Zeilen sind unvollständig. Mit „⇄ Spalten tauschen“ Englisch und Deutsch vertauschen.'),
+    sec('🎯 Üben', '🃏 Lernen: Karte umdrehen und ehrlich sagen, ob du es gewusst hast.', '✏️ Schreiben: Wort eintippen und prüfen.', '🔤 Auswahl: die richtige Antwort antippen.', '📝 Test: ohne Hilfe, mit Ergebnis und bis zu 3 Sternen.'),
+    sec('🔁 Fehler zuerst', 'Wörter, die du falsch hattest, kommen zuerst und während der Übung nochmal dran. Ein Wort gilt als gelernt, wenn es zweimal hintereinander richtig war. Mit „Nur Fehler üben“ übst du gezielt vor der Schularbeit.'),
+    sec('⚙️ Schwierigkeit', 'In den Einstellungen: Anzahl Wörter, Tippfehler-Toleranz, Groß-/Kleinschreibung, Zeitlimit im Test und Anzahl der Antworten bei Multiple Choice.'),
+    sec('🔗 Teilen & Sichern', 'Eine Einheit über „Teilen“ als Datei verschicken; das andere Gerät importiert sie am Startbildschirm. Eine Sicherung aller Daten gibt es unter Info → Datensicherung.'),
+    sec('📲 Installieren', 'In Chrome (Android) im Menü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen. Danach funktioniert die App auch ohne Internet.'));
+  return { title: 'Anleitung', node };
+};
+
+Views.info = () => {
+  const node = h('div', { class: 'info' });
+  const ph = (s) => /^\[PLATZHALTER/.test(s) ? h('span', { class: 'ph' }, s) : s;
+  node.append(h('div', { class: 'card center' }, h('div', { style: 'font-size:2.4rem' }, '📚'), h('b', {}, 'Vokabeltrainer'), h('p', { class: 'mu small' }, `Version ${VERSION}`)));
+  node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Offenlegung gemäß § 25 Mediengesetz'),
+    h('p', {}, 'Medieninhaber: ', ph(IMPRINT.name), ', ', ph(IMPRINT.ort)),
+    h('p', {}, 'Kontakt: ', ph(IMPRINT.kontakt)),
+    h('p', {}, 'Grundlegende Richtung: Private, nicht-kommerzielle Lern-App zum Üben von Vokabeln für Kinder und Jugendliche.')));
+  node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Datenschutz'),
+    h('p', {}, 'Alle Eingaben (Profile, Wörter, Fortschritt) werden nur lokal auf diesem Gerät im Browser-Speicher abgelegt. Es gibt kein Benutzerkonto, keinen Server, keine Cookies, keine Werbung und kein Tracking.'),
+    h('p', {}, 'Fotos zum Scannen werden ausschließlich auf dem Gerät verarbeitet und nicht gespeichert oder übertragen.'),
+    h('p', {}, 'Die App wird über GitHub Pages ausgeliefert. Beim Laden der Seite verarbeitet GitHub technisch notwendige Verbindungsdaten (z. B. IP-Adresse) in Server-Logs.'),
+    h('p', {}, 'Die optionale Sprachausgabe (standardmäßig aus) nutzt die Stimmen des Betriebssystems. Ist keine Stimme am Gerät installiert, kann das System eine Online-Stimme verwenden und den vorgelesenen Text an deren Anbieter senden.'),
+    h('p', {}, 'Profile enthalten nur einen Vor- oder Spitznamen. Löschen ist jederzeit über „Profil bearbeiten“ oder unten über „Alle Daten löschen“ möglich.')));
+  const bk = h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '💾 Datensicherung'),
+    h('p', { class: 'small' }, 'Sichert alle Profile, Einheiten und Fortschritte als Datei. Beim Einspielen werden die vorhandenen Daten ersetzt.'),
+    h('div', { class: 'grid2' },
+      h('button', { class: 'btn primary', type: 'button', disabled: !data.profiles.length, onclick: () => deliverFile(`vokabeltrainer-backup-${today()}.json`, { app: 'vokabeltrainer', type: 'backup', v: 1, version: VERSION, exported: new Date().toISOString(), data }) }, '⬆ Sichern'),
+      h('button', { class: 'btn', type: 'button', onclick: restoreBackup }, '⬇ Einspielen')),
+    h('button', { class: 'btn danger wide', type: 'button', style: 'margin-top:10px', disabled: !data.profiles.length, onclick: async () => {
+      if (!await confirmBox('Wirklich ALLE Profile, Einheiten und Fortschritte auf diesem Gerät löschen?', 'Alles löschen', true)) return;
+      data = emptyData(); save(true); resetNav('profiles');
+    } }, '🗑 Alle Daten löschen'));
+  node.append(bk);
+  node.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Lizenzen'),
+    h('p', { class: 'small' }, 'Texterkennung: Tesseract.js und tesseract.js-core (Apache-2.0), Sprachdaten tessdata „eng“ und „deu“ (Apache-2.0). Lizenztexte im Ordner „ocr“ der App.')));
+  return { title: 'Info', node };
+};
+
+async function restoreBackup() {
+  const file = await pickFile('.json,application/json');
+  if (!file) return;
+  try {
+    const obj = await readJsonFile(file);
+    if (!obj || obj.app !== 'vokabeltrainer' || obj.type !== 'backup' || !obj.data) {
+      if (obj && obj.type === 'unit') throw new Error('Das ist eine einzelne Einheit – bitte am Startbildschirm importieren.');
+      throw new Error('Keine Vokabeltrainer-Sicherung');
+    }
+    const d = sanitizeData({ ...obj.data, app: 'vokabeltrainer' });
+    if (!d || !d.profiles.length) throw new Error('Sicherung ist leer oder ungültig');
+    const nUnits = d.profiles.reduce((s, p) => s + p.units.length, 0);
+    if (!await confirmBox(`Sicherung mit ${plural(d.profiles.length, 'Profil', 'Profilen')} und ${plural(nUnits, 'Einheit', 'Einheiten')} einspielen? Die aktuellen Daten auf diesem Gerät werden ersetzt.`, 'Einspielen', true)) return;
+    data = d; save(true); toast('Sicherung eingespielt ✓'); resetNav('dash');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+/* ---------------- Start ---------------- */
+TTS.init();
+nav.stack = [{ view: profile() ? 'dash' : 'profiles', params: {} }];
+try { history.replaceState({ voc: 1, d: 0 }, ''); } catch (e) { nav.hist = false; }
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>

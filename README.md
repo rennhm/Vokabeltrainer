@@ -1,2 +1,48 @@
 # Vokabeltrainer
-Vokabetrainer für Kinder  De-En. Offlinefähige pwa
+
+Vokabeltrainer Deutsch–Englisch für Kinder (6–15 Jahre). Offlinefähige PWA,
+ohne Anmeldung, ohne Server, ohne Tracking – alle Daten bleiben am Gerät.
+
+**App:** https://rennhm.github.io/Vokabeltrainer/
+
+## Funktionen
+
+- Profile für mehrere Kinder (nur Vor- oder Spitzname, keine PIN), je Profil eigene Einheiten
+- Übungseinheiten anlegen, bearbeiten, zusammenführen, als Datei teilen/importieren
+- Vokabeln abfotografieren: Texterkennung (Tesseract.js) läuft lokal im Browser, mit Korrekturvorschau
+- Modi: Lernen (Karteikarten), Schreiben, Multiple Choice, Test mit Sternen
+- Richtung DE→EN, EN→DE oder gemischt
+- Fehlerwörter zuerst und mehrfach (ohne Tagesintervalle – ideal vor Schularbeiten)
+- Einstellbar: Anzahl Wörter, Tippfehler-Toleranz, Groß-/Kleinschreibung, Zeitlimit im Test, Antworten bei Multiple Choice
+- Antwortprüfung: Alternativen mit „/“ oder „,“, „to“/„the“ optional, ae/oe/ue/ss statt Umlauten/ß
+- Optionale Sprachausgabe (Web Speech API, standardmäßig aus)
+- Datensicherung als JSON unter Info → Datensicherung
+
+## Aufbau
+
+| Datei | Zweck |
+|---|---|
+| `index.html` | gesamte App (HTML/CSS/Vanilla-JS, keine Frameworks) |
+| `manifest.webmanifest` | PWA-Manifest |
+| `sw.js` | Service Worker: Seite network-first (3,5 s Timeout), Rest cache-first, Cache `voc-<version>` |
+| `icons/` | App-Icons |
+| `ocr/` | Tesseract.js 7.0.0 (Worker, WASM-Core, Sprachdaten eng+deu) – lokal gehostet, siehe `ocr/README.md` |
+
+Die Texterkennung (~8 MB je nach Gerät) wird erst beim ersten Scannen geladen
+und danach in einem eigenen Cache (`voc-ocr-…`) offline gehalten. Unter
+Einstellungen → „Texterkennung offline“ kann sie vorab geladen werden.
+
+## Sicherheit & Datenschutz
+
+- Ausgabe von Nutzerdaten nur per `textContent`/DOM-APIs, kein `innerHTML`, kein `eval`
+- Content-Security-Policy: nur eigene Herkunft, keine externen Verbindungen
+- JSON-Importe werden strikt validiert (Typen, Längen, Anzahl, Steuerzeichen)
+- Keine externen Fonts/CDNs, keine Cookies, kein Tracking
+
+## Versionen
+
+| Version | Datum | Änderungen |
+|---|---|---|
+| 1.0.0 | 2026-12-15 | Erste Version: Profile, Einheiten, Scannen (OCR lokal), vier Übungsmodi, Fehler-zuerst-Prinzip, Teilen, Datensicherung |
+
+Bei jeder neuen Version: `VERSION` + `NEWS` in `index.html`, `CACHE` in `sw.js` und diese Tabelle aktualisieren.
