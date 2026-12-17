@@ -49,7 +49,8 @@ Keine Lizenz – alle Rechte vorbehalten. Die Dateien in `ocr/` stehen unter Apa
 
 | Version | Datum | Änderungen |
 |---|---|---|
-| 1.1.0 | 2026-12-15 | Teilen/Import per WhatsApp (Nachricht + Link, Datei, nur Fehlerwörter), Import-Vorschau, Share Target, Rechtschreibprüfung im Editor |
+| 1.1.1 | 2026-12-17 | Zuverlässigere Updates der installierten App (SW ohne HTTP-Cache, Update-Prüfung beim Öffnen, automatisches Neuladen) |
+| 1.1.0 | 2026-12-17 | Teilen/Import per WhatsApp (Nachricht + Link, Datei, nur Fehlerwörter), Import-Vorschau, Share Target, Rechtschreibprüfung im Editor |
 | 1.0.0 | 2026-12-15 | Erste Version: Profile, Einheiten, Scannen (OCR lokal), vier Übungsmodi, Fehler-zuerst-Prinzip, Teilen, Datensicherung |
 
 Bei jeder neuen Version: `VERSION` + `NEWS` in `index.html`, `CACHE` in `sw.js` und diese Tabelle aktualisieren.

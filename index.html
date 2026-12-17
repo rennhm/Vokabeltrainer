@@ -144,7 +144,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
    Sicherheit: Nutzerdaten werden ausschließlich über textContent / DOM-APIs
    ausgegeben (kein innerHTML, kein eval). Importe werden strikt validiert.
    ===================================================================== */
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const STORE_KEY = 'voc-data-v1';
 // Offenlegung § 25 MedienG – vor Veröffentlichung ausfüllen:
 const IMPRINT = {
@@ -152,6 +152,10 @@ const IMPRINT = {
   ort: 'Prinzersdorf, Österreich'
 };
 const NEWS = [
+  { v: '1.1.1', items: [
+    'Updates werden zuverlässiger erkannt – die installierte App lädt neue Versionen selbst nach',
+    'Neu in 1.1.0: Einheiten per WhatsApp teilen und per Link importieren'
+  ]},
   { v: '1.1.0', items: [
     'Einheiten per WhatsApp teilen: als Nachricht mit Wortliste und Import-Link',
     'Antippen des Links öffnet die App und zeigt eine Vorschau zum Importieren',
@@ -1563,7 +1567,22 @@ window.addEventListener('hashchange', () => {
   handleIncoming(t, false);
 });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  // Updates: sw.js nie aus dem HTTP-Cache, beim Zurückkehren in die App prüfen, neue Version einmal neu laden
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false, pendingReload = false;
+  const busyViews = ['practice', 'unitEdit', 'importPreview', 'scan', 'profileEdit'];
+  const doReload = () => { if (reloading) return; reloading = true; save(true); location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    if (busyViews.includes(nav.stack[nav.stack.length - 1].view)) pendingReload = true; else doReload();
+  });
+  const _render = render;
+  render = function () { if (pendingReload && !busyViews.includes(nav.stack[nav.stack.length - 1].view)) { doReload(); return; } _render(); };
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
 }
 </script>
 </body>

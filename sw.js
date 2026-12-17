@@ -2,7 +2,7 @@
    Seite: network-first (3,5 s Timeout), Rest: cache-first.
    Texterkennung (ocr/): eigener Cache, wird erst bei Bedarf befüllt und
    bleibt bei App-Updates erhalten (Name hängt an der Tesseract-Version). */
-const CACHE = 'voc-1.1.0';
+const CACHE = 'voc-1.1.1';
 const OCR_CACHE = 'voc-ocr-tess7.0.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -26,7 +26,9 @@ async function networkFirst(req) {
     if (res && res.ok) cache.put('index.html', res.clone());
     return res;
   } catch (err) {
-    return (await cache.match('index.html')) || (await cache.match('./')) || Response.error();
+    const hit = (await cache.match('index.html')) || (await cache.match('./'));
+    if (hit) return hit;
+    try { return await fetch(self.registration.scope); } catch (e2) { return Response.error(); }
   }
 }
 
