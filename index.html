@@ -144,7 +144,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
    Sicherheit: Nutzerdaten werden ausschließlich über textContent / DOM-APIs
    ausgegeben (kein innerHTML, kein eval). Importe werden strikt validiert.
    ===================================================================== */
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const STORE_KEY = 'voc-data-v1';
 // Offenlegung § 25 MedienG – vor Veröffentlichung ausfüllen:
 const IMPRINT = {
@@ -152,6 +152,11 @@ const IMPRINT = {
   ort: 'Prinzersdorf, Österreich'
 };
 const NEWS = [
+  { v: '1.2.0', items: [
+    'Handschrift: Anleitung für Google Lens direkt beim Scannen – Text kopieren und einfügen',
+    'Eingefügte Listen werden besser erkannt: eine Vokabel pro Zeile, Spalten nacheinander oder abwechselnd',
+    'Überschrift wie „Unit 4“ wird automatisch als Name übernommen'
+  ]},
   { v: '1.1.1', items: [
     'Updates werden zuverlässiger erkannt – die installierte App lädt neue Versionen selbst nach',
     'Neu in 1.1.0: Einheiten per WhatsApp teilen und per Link importieren'
@@ -677,6 +682,10 @@ function germanScore(texts) {
     if (/^[A-ZÄÖÜ]/.test(t)) s += 0.5;
     if (/(ung|keit|heit|lich|isch|chen|sch)\b/i.test(t)) s += 1;
     if (/(tion|ing|ly|ou|th|w)\b/i.test(t) || /\bth|wh/i.test(t)) s -= 0.5;
+    if (/[a-z](en|ig|ern|eln)\b/.test(t)) s += 1;
+    if (/sch|tz|ei|ie|eu|chs|pf/i.test(t)) s += 0.6;
+    if (/ea|oa|oo|ee|wh|th|igh|ou/i.test(t)) s -= 0.6;
+    if (/(ful|ous|ness|less|y|ck|ow|ea|ee|oo)\b/.test(t) || /\b(a|an)\s/.test(t)) s -= 0.7;
   }
   return s;
 }
@@ -691,10 +700,35 @@ function splitLine(line) {
   if (m && m.index > 0) return { a: tidy(l.slice(0, m.index)), b: tidy(l.slice(m.index + m[0].length)) };
   return { a: tidy(l), b: '' };
 }
+const TITLE_RE = /^\W*(unit|lesson|lektion|chapter|kapitel|module|modul|topic|theme)\b/i;
+const STRONG_SEP = /\t|\s{2,}|\s[-–—=:|→]\s|[=;|→]/;
 function pairsFromText(text) {
-  const out = [];
-  for (const line of String(text).split(/\r?\n/)) { if (!line.trim()) continue; const p = splitLine(line); if (p.a || p.b) out.push(p); }
-  return orient(out);
+  let lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let title = '';
+  if (lines.length && (TITLE_RE.test(lines[0]) || /^\W*\d+\W*$/.test(lines[0]))) title = cleanStr(lines.shift().replace(/^[\s|\[\](){}_-]+|[\s|\[\](){}_-]+$/g, ''), LIMITS.name);
+  let out;
+  const withSep = lines.filter(l => STRONG_SEP.test(l)).length;
+  if (lines.length >= 4 && withSep < lines.length * 0.4) {
+    // Eine Vokabel pro Zeile (z. B. Google Lens): Spalten nacheinander oder abwechselnd
+    const t = lines.map(l => tidy(l));
+    const g = t.map(x => germanScore([x]));
+    const n = t.length, half = Math.ceil(n / 2);
+    const cand = [];
+    const blocks = []; for (let i = 0; i < half; i++) blocks.push({ a: t[i], b: t[i + half] || '', ga: g[i], gb: i + half < n ? g[i + half] : 0 });
+    cand.push(blocks);
+    const inter = []; for (let i = 0; i < n; i += 2) inter.push({ a: t[i], b: t[i + 1] || '', ga: g[i], gb: i + 1 < n ? g[i + 1] : 0 });
+    cand.push(inter);
+    // Paarung, bei der die Sprachen am konsequentesten getrennt sind
+    const score = (ps) => Math.abs(ps.reduce((s, p) => s + (p.gb - p.ga), 0)) + ps.filter(p => (p.gb - p.ga) * Math.sign(ps.reduce((s, q) => s + q.gb - q.ga, 0)) > 0).length;
+    const best = score(inter) > score(blocks) * 1.25 + 0.5 ? inter : blocks;
+    out = best.map(p => ({ a: p.a, b: p.b })).filter(p => p.a || p.b);
+  } else {
+    out = [];
+    for (const line of lines) { const p = splitLine(line); if (p.a || p.b) out.push(p); }
+  }
+  out = orient(out);
+  out.title = title;
+  return out;
 }
 function pairsFromOcr(res) {
   const words = [];
@@ -937,7 +971,9 @@ async function handleIncoming(text, replace) {
     if (/https?:\/\/|^zum importieren/i.test(t)) continue;
     lines.push(t);
   }
-  const rows = pairsFromText(lines.join('\n')).slice(0, LIMITS.words);
+  const parsed = pairsFromText(lines.join('\n'));
+  if (!name && parsed.title) name = parsed.title;
+  const rows = parsed.slice(0, LIMITS.words);
   if (!rows.length) { toast('Keine Vokabeln im Text gefunden.'); return; }
   if (!profile()) { const u = freshUnit({ name, words: rows }); if (u) nav2('importPreview', { unit: u }); else toast('Keine vollständigen Wortpaare gefunden.'); return; }
   nav2('unitEdit', { rows, fromScan: true, fromText: true, target: 'new', name });
@@ -1175,6 +1211,7 @@ Views.unitEdit = (params) => {
     h('p', { class: 'mu small' }, 'Eine Zeile pro Wort. Trennen mit „-“, „=“, „;“, Tab oder zwei Leerzeichen.'), ta,
     h('button', { class: 'btn wide', type: 'button', style: 'margin-top:8px', onclick: () => {
       const add = pairsFromText(ta.value);
+      if (!cleanStr(params.name, LIMITS.name) && add.title) { params.name = add.title; nameInp.value = add.title; }
       if (!add.length) { toast('Keine Wörter erkannt.'); return; }
       for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].a.trim() && !rows[i].b.trim()) rows.splice(i, 1);
       rows.push(...add); ta.value = ''; drawRows(); toast(`${plural(add.length, 'Zeile', 'Zeilen')} übernommen`);
@@ -1382,13 +1419,36 @@ Views.result = () => {
   return { title: 'Ergebnis', node };
 };
 
+function lensCard(unitId) {
+  const ta = h('textarea', { id: 'lenstext', spellcheck: 'false', placeholder: 'Kopierten Text hier einfügen …', style: 'min-height:110px' });
+  const take = () => {
+    const rows = pairsFromText(ta.value);
+    if (!rows.length) { toast('Keine Vokabeln im Text gefunden.'); ta.focus(); return; }
+    replaceView('unitEdit', { rows: rows.slice(0, LIMITS.words), fromScan: true, fromText: true, target: unitId && getUnit(unitId) ? unitId : 'new', name: rows.title || '' });
+  };
+  return h('details', { class: 'card', style: 'margin-top:14px' },
+    h('summary', {}, '✍️ Handschrift? So geht’s mit Google Lens'),
+    h('p', { class: 'small' }, 'Die Texterkennung hier kann nur gedruckte Schrift. Für Handschrift:'),
+    h('ol', { class: 'small', style: 'padding-left:22px;margin:6px 0' },
+      h('li', {}, 'Google Lens öffnen (Google-App oder Kamera) und die Liste fotografieren'),
+      h('li', {}, '„Text“ wählen → „Alles auswählen“ → „Kopieren“'),
+      h('li', {}, 'Hier einfügen und „Übernehmen“ tippen')),
+    h('p', { class: 'mu small' }, 'Hinweis: Google Lens schickt das Foto an Google.'),
+    ta,
+    h('div', { class: 'grid2', style: 'margin-top:8px' },
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { ta.value = (await navigator.clipboard.readText()).slice(0, 50000); if (ta.value.trim()) take(); else toast('Zwischenablage ist leer.'); }
+        catch (e) { toast('Bitte lange ins Feld tippen und „Einfügen“ wählen.'); ta.focus(); }
+      } }, '📋 Einfügen'),
+      h('button', { class: 'btn primary', type: 'button', onclick: take }, 'Übernehmen')));
+}
 Views.scan = ({ unitId }) => {
   const node = h('div');
-  node.append(h('p', {}, 'Fotografiere die Vokabelliste aus dem Buch oder Heft – am besten gerade, hell und nur die Liste.'),
+  node.append(h('p', {}, 'Fotografiere die gedruckte Vokabelliste aus dem Buch – am besten gerade, hell und nur die Liste.'),
     h('p', { class: 'mu small' }, '🔒 Das Foto bleibt auf diesem Gerät. Die Texterkennung läuft direkt hier.'));
   if (!OCR.possible() || OCR.failed) {
     node.append(h('div', { class: 'note' }, 'Die Texterkennung ist hier nicht verfügbar. In der installierten App bzw. auf der Webseite funktioniert sie. Du kannst die Wörter auch eintippen oder als Liste einfügen.'),
-      h('button', { class: 'btn big primary wide', type: 'button', onclick: () => replaceView('unitEdit', unitId ? { id: unitId } : {}) }, '✏️ Wörter eintippen'));
+      h('button', { class: 'btn big primary wide', type: 'button', onclick: () => replaceView('unitEdit', unitId ? { id: unitId } : {}) }, '✏️ Wörter eintippen'), lensCard(unitId));
     return { title: 'Scannen', node };
   }
   if (!window.Tesseract) OCR.loadLib().catch(() => { OCR.failed = true; if (nav.stack[nav.stack.length - 1].view === 'scan') render(); });
@@ -1434,7 +1494,7 @@ Views.scan = ({ unitId }) => {
   };
   node.append(h('div', { class: 'grid2', style: 'margin-top:12px' },
     h('button', { class: 'btn big accent', type: 'button', onclick: () => pick(true) }, '📷 Foto'),
-    h('button', { class: 'btn big', type: 'button', onclick: () => pick(false) }, '🖼️ Bild wählen')), area);
+    h('button', { class: 'btn big', type: 'button', onclick: () => pick(false) }, '🖼️ Bild wählen')), area, lensCard(unitId));
   node.append(h('button', { class: 'btn wide', type: 'button', style: 'margin-top:18px', onclick: () => replaceView('unitEdit', unitId ? { id: unitId } : {}) }, '✏️ Lieber eintippen'));
   return { title: 'Scannen', node };
 };
@@ -1490,6 +1550,7 @@ Views.guide = () => {
   node.append(news,
     sec('👤 Profile', 'Jedes Kind hat ein eigenes Profil mit eigenen Einheiten. Wechseln oben rechts über das Tier-Symbol.'),
     sec('📚 Einheiten', 'Eine Einheit ist eine Wortliste, z. B. „Unit 3 – Animals“. Wörter eintippen, als Liste einfügen oder scannen. Mehrere Antworten mit „/“ oder „,“ trennen, z. B. „big / large“.'),
+    sec('✍️ Handschrift', 'Die eingebaute Texterkennung kann nur Druckschrift. Handgeschriebene Listen mit Google Lens fotografieren, „Text“ → „Alles auswählen“ → „Kopieren“, dann unter Scannen → „Handschrift?“ einfügen. Danach prüfen.'),
     sec('📷 Scannen', 'Foto der Vokabelliste machen, eventuell drehen, „Text erkennen“ tippen. Danach unbedingt prüfen und korrigieren – gelbe Zeilen sind unvollständig. Mit „⇄ Spalten tauschen“ Englisch und Deutsch vertauschen.'),
     sec('🎯 Üben', '🃏 Lernen: Karte umdrehen und ehrlich sagen, ob du es gewusst hast.', '✏️ Schreiben: Wort eintippen und prüfen.', '🔤 Auswahl: die richtige Antwort antippen.', '📝 Test: ohne Hilfe, mit Ergebnis und bis zu 3 Sternen.'),
     sec('🔁 Fehler zuerst', 'Wörter, die du falsch hattest, kommen zuerst und während der Übung nochmal dran. Ein Wort gilt als gelernt, wenn es zweimal hintereinander richtig war. Mit „Nur Fehler üben“ übst du gezielt vor der Schularbeit.'),

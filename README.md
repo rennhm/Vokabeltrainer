@@ -11,7 +11,8 @@ ohne Anmeldung, ohne Server, ohne Tracking – alle Daten bleiben am Gerät.
 - Übungseinheiten anlegen, bearbeiten, zusammenführen
 - Teilen per WhatsApp & Co.: Nachricht mit Wortliste + Import-Link (Daten im Link-Fragment `#u=…`, deflate + base64url, kein Server), als Datei oder nur Fehlerwörter
 - Importieren: Link antippen, Nachricht einfügen, Datei öffnen oder „Teilen an“ → Vokabeltrainer (installierte App, Web Share Target)
-- Vokabeln abfotografieren: Texterkennung (Tesseract.js) läuft lokal im Browser, mit Korrekturvorschau
+- Vokabeln abfotografieren: Texterkennung (Tesseract.js) läuft lokal im Browser, mit Korrekturvorschau – nur für Druckschrift
+- Handschrift: Text mit Google Lens kopieren und einfügen (Listen-Erkennung auch für eine Vokabel pro Zeile)
 - Modi: Lernen (Karteikarten), Schreiben, Multiple Choice, Test mit Sternen
 - Richtung DE→EN, EN→DE oder gemischt
 - Fehlerwörter zuerst und mehrfach (ohne Tagesintervalle – ideal vor Schularbeiten)
@@ -49,6 +50,7 @@ Keine Lizenz – alle Rechte vorbehalten. Die Dateien in `ocr/` stehen unter Apa
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.2.0 | 2026-12-17 | Handschrift über Google Lens (Anleitung + Einfügen im Scan-Bildschirm), robustere Listen-Erkennung (eine Vokabel pro Zeile, Spalten nacheinander/abwechselnd), Überschrift als Name |
 | 1.1.1 | 2026-12-17 | Zuverlässigere Updates der installierten App (SW ohne HTTP-Cache, Update-Prüfung beim Öffnen, automatisches Neuladen) |
 | 1.1.0 | 2026-12-17 | Teilen/Import per WhatsApp (Nachricht + Link, Datei, nur Fehlerwörter), Import-Vorschau, Share Target, Rechtschreibprüfung im Editor |
 | 1.0.0 | 2026-12-15 | Erste Version: Profile, Einheiten, Scannen (OCR lokal), vier Übungsmodi, Fehler-zuerst-Prinzip, Teilen, Datensicherung |

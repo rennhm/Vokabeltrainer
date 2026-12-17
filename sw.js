@@ -2,7 +2,7 @@
    Seite: network-first (3,5 s Timeout), Rest: cache-first.
    Texterkennung (ocr/): eigener Cache, wird erst bei Bedarf befüllt und
    bleibt bei App-Updates erhalten (Name hängt an der Tesseract-Version). */
-const CACHE = 'voc-1.1.1';
+const CACHE = 'voc-1.2.0';
 const OCR_CACHE = 'voc-ocr-tess7.0.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
