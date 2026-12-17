@@ -153,7 +153,7 @@ const IMPRINT = {
 };
 const NEWS = [
   { v: '1.2.0', items: [
-    'Handschrift: Anleitung für Google Lens direkt beim Scannen – Text kopieren und einfügen',
+    'Handschrift: Google Lens direkt aus „Scannen“ öffnen (Android), Text kopieren und einfügen',
     'Eingefügte Listen werden besser erkannt: eine Vokabel pro Zeile, Spalten nacheinander oder abwechselnd',
     'Überschrift wie „Unit 4“ wird automatisch als Name übernommen'
   ]},
@@ -1419,6 +1419,17 @@ Views.result = () => {
   return { title: 'Ergebnis', node };
 };
 
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+// Startet die Google-Lens-App (Paket com.google.ar.lens); fehlt sie, öffnet Chrome den Play Store.
+const LENS_INTENT = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.ar.lens;S.browser_fallback_url='
+  + encodeURIComponent('https://play.google.com/store/apps/details?id=com.google.ar.lens') + ';end';
+let lensPending = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !lensPending) return;
+  lensPending = false;
+  const d = document.getElementById('lenscard');
+  if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); toast('Jetzt „📋 Einfügen“ tippen'); }
+});
 function lensCard(unitId) {
   const ta = h('textarea', { id: 'lenstext', spellcheck: 'false', placeholder: 'Kopierten Text hier einfügen …', style: 'min-height:110px' });
   const take = () => {
@@ -1426,9 +1437,10 @@ function lensCard(unitId) {
     if (!rows.length) { toast('Keine Vokabeln im Text gefunden.'); ta.focus(); return; }
     replaceView('unitEdit', { rows: rows.slice(0, LIMITS.words), fromScan: true, fromText: true, target: unitId && getUnit(unitId) ? unitId : 'new', name: rows.title || '' });
   };
-  return h('details', { class: 'card', style: 'margin-top:14px' },
+  return h('details', { class: 'card', style: 'margin-top:14px', id: 'lenscard' },
     h('summary', {}, '✍️ Handschrift? So geht’s mit Google Lens'),
     h('p', { class: 'small' }, 'Die Texterkennung hier kann nur gedruckte Schrift. Für Handschrift:'),
+    IS_ANDROID ? h('a', { class: 'btn accent wide', href: LENS_INTENT, style: 'text-decoration:none;margin:6px 0', onclick: () => { lensPending = true; } }, '🔍 Google Lens öffnen') : null,
     h('ol', { class: 'small', style: 'padding-left:22px;margin:6px 0' },
       h('li', {}, 'Google Lens öffnen (Google-App oder Kamera) und die Liste fotografieren'),
       h('li', {}, '„Text“ wählen → „Alles auswählen“ → „Kopieren“'),
